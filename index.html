@@ -4,25 +4,42 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>VocabFlow — Личный словарь</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: var(--tg-theme-bg-color, #f4f6f9);
-      --bg-secondary: var(--tg-theme-secondary-bg-color, #ffffff);
-      --text: var(--tg-theme-text-color, #1a1d23);
-      --hint: var(--tg-theme-hint-color, #7a8394);
-      --accent: var(--tg-theme-button-color, #3b82f6);
-      --accent-text: var(--tg-theme-button-text-color, #ffffff);
-      --card-bg: var(--tg-theme-section-bg-color, #ffffff);
-      --border: rgba(128, 128, 128, 0.16);
-      --success: #16a34a;
-      --success-bg: rgba(22, 163, 74, 0.12);
-      --warn: #ea580c;
-      --warn-bg: rgba(234, 88, 12, 0.12);
-      --danger: #dc2626;
-      --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-      --radius: 16px;
+      /* Ботаническая тёмно-зелёная и бумажно-кремовая палитра */
+      --bg-forest: #17271C;
+      --bg-forest-deep: #111E15;
+      --paper: #F4EFE6;
+      --paper-soft: #EFE8DC;
+      --paper-inset: #E8DFCE;
+      --paper-border: #DDD2BF;
+
+      --ink: #1C2B20;
+      --ink-muted: #5C685E;
+      --ink-on-dark: #F4EFE6;
+      --ink-on-dark-muted: #A9B8AC;
+
+      --sand: #DFC29B;
+      --sand-dark: #C8A77B;
+      --terracotta: #D97A54;
+      --terracotta-dark: #C46843;
+      --sage: #8A9F73;
+      --sage-dark: #748A5E;
+      --danger: #C84B4B;
+
+      --shadow-card: 0 6px 20px rgba(7, 15, 10, 0.24);
+      --shadow-float: 0 12px 32px rgba(7, 15, 10, 0.36);
+      --radius-lg: 20px;
+      --radius-md: 15px;
+      --radius-sm: 11px;
+
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: "Lora", Georgia, "Times New Roman", serif;
     }
 
     * {
@@ -33,153 +50,238 @@
     body {
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
+      font-family: var(--font-sans);
+      background-color: var(--bg-forest);
+      background-image: radial-gradient(circle at 50% 0%, #1F3426 0%, #17271C 52%, #132117 100%);
+      color: var(--ink-on-dark);
       min-height: 100vh;
       line-height: 1.45;
       overflow-x: hidden;
     }
 
     .app-container {
-      max-width: 680px;
+      max-width: 640px;
       margin: 0 auto;
-      padding: 14px 16px 96px;
+      padding: 16px 16px 96px;
     }
 
-    /* Header */
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      background: var(--accent);
-      color: var(--accent-text);
-      display: grid;
-      place-items: center;
-      font-size: 20px;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      font-size: 18px;
-      font-weight: 700;
-      margin: 0;
-    }
-
-    .brand-sub {
-      font-size: 12px;
-      color: var(--hint);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .sync-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-
-    .sync-dot.cloud { background: var(--success); }
-    .sync-dot.local { background: var(--warn); }
-
-    .topbar-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    /* Buttons */
+    /* Buttons base */
     button {
       font-family: inherit;
       cursor: pointer;
       border: none;
       outline: none;
-      transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease;
+      transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     button:active {
       transform: scale(0.97);
     }
 
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 10px 15px;
-      border-radius: 12px;
+      gap: 7px;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
       font-size: 14px;
       font-weight: 600;
-      background: var(--card-bg);
-      color: var(--text);
-      border: 1px solid var(--border);
+      background: var(--paper-inset);
+      color: var(--ink);
+      border: 1px solid var(--paper-border);
+    }
+
+    .btn-dark-ghost {
+      background: rgba(244, 239, 230, 0.1);
+      color: var(--paper);
+      border: 1px solid rgba(244, 239, 230, 0.18);
     }
 
     .btn-primary {
-      background: var(--accent);
-      color: var(--accent-text);
+      background: var(--bg-forest);
+      color: var(--paper);
       border-color: transparent;
     }
 
-    .btn-success {
-      background: var(--success);
-      color: #ffffff;
+    .btn-terracotta {
+      background: var(--terracotta);
+      color: #FFFFFF;
       border-color: transparent;
     }
 
-    .btn-warn {
-      background: var(--warn);
-      color: #ffffff;
+    .btn-sage {
+      background: var(--sage);
+      color: #FFFFFF;
+      border-color: transparent;
+    }
+
+    .btn-sand {
+      background: var(--sand);
+      color: var(--ink);
       border-color: transparent;
     }
 
     .btn-danger {
-      background: rgba(220, 38, 38, 0.1);
+      background: rgba(200, 75, 75, 0.14);
       color: var(--danger);
       border-color: transparent;
     }
 
     .btn-sm {
-      padding: 7px 11px;
+      padding: 7px 12px;
       font-size: 13px;
       border-radius: 10px;
     }
 
     .btn-icon {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       padding: 0;
-      border-radius: 12px;
-      background: var(--card-bg);
-      color: var(--text);
-      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--paper-inset);
+      color: var(--ink);
+      border: 1px solid var(--paper-border);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 17px;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .btn-icon-dark {
+      background: rgba(244, 239, 230, 0.11);
+      color: var(--paper);
+      border: 1px solid rgba(244, 239, 230, 0.16);
     }
 
     .btn-full {
       width: 100%;
     }
 
-    /* Search & Tag filter */
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--paper);
+      margin: 0;
+      line-height: 1.1;
+    }
+
+    .brand-sprig {
+      width: 22px;
+      height: 22px;
+      color: #8BA88E;
+      flex-shrink: 0;
+    }
+
+    .status-pills {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .pill-streak {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--terracotta);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pill-sync {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pill-sync svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .sync-indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .sync-indicator.cloud { background: #5B8C5A; }
+    .sync-indicator.local { background: var(--terracotta); }
+
+    /* Quick Action Cards */
+    .quick-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .quick-card {
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--paper-border);
+      border-radius: var(--radius-md);
+      padding: 16px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      text-align: center;
+      box-shadow: var(--shadow-card);
+    }
+
+    .quick-card svg {
+      width: 34px;
+      height: 34px;
+    }
+
+    .quick-card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    /* Search Bar */
     .search-box {
       position: relative;
       margin-bottom: 12px;
@@ -187,34 +289,42 @@
 
     .search-box input {
       width: 100%;
-      padding: 11px 14px 11px 38px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--card-bg);
-      color: var(--text);
+      padding: 12px 14px 12px 40px;
+      border-radius: 13px;
+      border: 1px solid var(--paper-border);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: inherit;
       font-size: 14px;
       outline: none;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
+    }
+
+    .search-box input::placeholder {
+      color: var(--ink-muted);
     }
 
     .search-box input:focus {
-      border-color: var(--accent);
+      border-color: var(--sand);
     }
 
     .search-icon {
       position: absolute;
-      left: 12px;
+      left: 13px;
       top: 50%;
       transform: translateY(-50%);
-      color: var(--hint);
-      font-size: 15px;
+      color: var(--ink-muted);
+      width: 17px;
+      height: 17px;
       pointer-events: none;
     }
 
+    /* Tag Pills Row */
     .tag-bar {
       display: flex;
-      gap: 7px;
+      gap: 8px;
       overflow-x: auto;
-      padding-bottom: 6px;
+      padding: 2px 0 6px;
       margin-bottom: 14px;
       scrollbar-width: none;
     }
@@ -224,182 +334,177 @@
     }
 
     .tag-pill {
-      padding: 6px 12px;
+      padding: 6px 13px;
       border-radius: 999px;
       font-size: 13px;
-      font-weight: 500;
+      font-weight: 600;
       white-space: nowrap;
-      background: var(--card-bg);
-      color: var(--hint);
-      border: 1px solid var(--border);
+      background: var(--sand);
+      color: var(--ink);
+      border: 1px solid transparent;
     }
 
     .tag-pill.active {
-      background: var(--accent);
-      color: var(--accent-text);
+      background: var(--terracotta);
+      color: #FFFFFF;
+    }
+
+    .tag-pill-soft {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      background: rgba(244, 239, 230, 0.12);
+      color: var(--paper);
+      border: 1px solid rgba(244, 239, 230, 0.16);
+    }
+
+    .tag-pill-soft.active {
+      background: var(--sand);
+      color: var(--ink);
       border-color: transparent;
     }
 
-    /* Quick Action Banner */
-    .quick-bar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-
-    .quick-card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-align: left;
-      color: var(--text);
-    }
-
-    .quick-card-icon {
-      font-size: 20px;
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: rgba(59, 130, 246, 0.12);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-
-    .quick-card-title {
-      font-size: 13px;
-      font-weight: 700;
-      display: block;
-    }
-
-    .quick-card-sub {
-      font-size: 11px;
-      color: var(--hint);
-      display: block;
-    }
-
-    /* Section Headers */
+    /* Section Header */
     .section-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin: 10px 0 10px;
+      gap: 10px;
+      margin: 8px 0 12px;
     }
 
     .section-title {
-      font-size: 15px;
+      font-size: 18px;
       font-weight: 700;
-      color: var(--hint);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      color: var(--paper);
+      letter-spacing: -0.01em;
     }
 
-    /* Folder Cards */
+    /* Paper Cards (Folders / Notebooks) */
     .folder-list {
       display: grid;
       gap: 12px;
     }
 
-    .folder-card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 15px;
-      box-shadow: var(--shadow);
-      cursor: pointer;
+    .paper-card {
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--paper-border);
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
     }
 
-    .folder-top {
+    .folder-card {
+      cursor: pointer;
       display: flex;
       align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
+      gap: 13px;
     }
 
-    .folder-info {
-      display: flex;
-      align-items: center;
-      gap: 11px;
+    .folder-icon-wrap {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: var(--paper-soft);
+      border: 1px solid var(--paper-border);
+      display: grid;
+      place-items: center;
+      font-size: 23px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .folder-body {
+      flex: 1;
       min-width: 0;
     }
 
-    .folder-emoji {
-      font-size: 26px;
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: var(--bg);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
+    .folder-head-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
     }
 
     .folder-name {
       font-size: 16px;
       font-weight: 700;
-      margin: 0 0 2px;
+      color: var(--ink);
+      margin: 0;
       word-break: break-word;
     }
 
-    .folder-meta {
-      font-size: 12px;
-      color: var(--hint);
-    }
-
-    .folder-actions {
-      display: flex;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .tags-inline {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-bottom: 10px;
-    }
-
-    .mini-tag {
-      font-size: 11px;
+    .folder-count {
+      font-size: 13px;
       font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(59, 130, 246, 0.1);
-      color: var(--accent);
+      color: var(--ink-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .progress-track {
       height: 6px;
       width: 100%;
-      background: var(--border);
+      background: #DDD4C4;
       border-radius: 999px;
       overflow: hidden;
+      margin-bottom: 10px;
     }
 
     .progress-fill {
       height: 100%;
-      background: var(--success);
+      background: var(--terracotta);
       border-radius: 999px;
       transition: width 0.3s ease;
     }
 
+    .folder-foot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tags-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .mini-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--paper-inset);
+      color: var(--ink-muted);
+    }
+
+    .folder-quick-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
     /* Word List inside Folder */
     .word-item {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--paper-border);
+      border-radius: var(--radius-md);
       padding: 13px 14px;
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       gap: 10px;
       margin-bottom: 10px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
     }
 
     .word-main {
@@ -408,44 +513,48 @@
     }
 
     .word-en {
-      font-size: 16px;
+      font-family: var(--font-serif);
+      font-size: 18px;
       font-weight: 700;
+      color: var(--ink);
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
     .status-badge {
+      font-family: var(--font-sans);
       font-size: 11px;
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
       font-weight: 600;
     }
 
     .status-badge.known {
-      background: var(--success-bg);
-      color: var(--success);
+      background: rgba(138, 159, 115, 0.22);
+      color: #486134;
     }
 
     .status-badge.learning {
-      background: var(--warn-bg);
-      color: var(--warn);
+      background: rgba(217, 122, 84, 0.18);
+      color: #A64B2A;
     }
 
     .word-ru {
       font-size: 14px;
-      color: var(--hint);
-      margin-top: 2px;
+      color: var(--ink-muted);
+      margin-top: 3px;
     }
 
     .word-assoc {
       font-size: 12px;
-      margin-top: 6px;
-      padding: 6px 9px;
-      border-radius: 8px;
-      background: rgba(234, 179, 8, 0.12);
-      color: var(--text);
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--paper-soft);
+      border: 1px solid var(--paper-border);
+      color: var(--ink);
       display: inline-block;
     }
 
@@ -467,19 +576,31 @@
     .study-counter {
       font-size: 14px;
       font-weight: 700;
-      color: var(--hint);
+      color: var(--sand);
     }
 
     .study-options {
       display: flex;
       gap: 6px;
-      flex-wrap: wrap;
+    }
+
+    .study-progress-dark {
+      height: 6px;
+      width: 100%;
+      background: rgba(244, 239, 230, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .study-progress-dark .progress-fill {
+      background: var(--terracotta);
     }
 
     .card-stage {
       perspective: 1200px;
-      margin: 18px 0 20px;
-      min-height: 310px;
+      margin: 10px 0 18px;
+      min-height: 320px;
       cursor: pointer;
       user-select: none;
     }
@@ -487,8 +608,8 @@
     .flashcard {
       position: relative;
       width: 100%;
-      min-height: 310px;
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      min-height: 320px;
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
       transform-style: preserve-3d;
       -webkit-transform-style: preserve-3d;
     }
@@ -501,12 +622,13 @@
       position: absolute;
       inset: 0;
       width: 100%;
-      min-height: 310px;
-      background: var(--card-bg);
-      border: 1px solid var(--border);
+      min-height: 320px;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--paper-border);
       border-radius: 22px;
-      box-shadow: var(--shadow);
-      padding: 22px 20px;
+      box-shadow: var(--shadow-float);
+      padding: 52px 22px 44px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -518,33 +640,43 @@
 
     .card-face-back {
       transform: rotateY(180deg);
-      border-color: rgba(59, 130, 246, 0.3);
+      background: #F7F3EB;
+      border-color: var(--sand);
     }
 
-    .card-label {
+    .card-top-left {
+      position: absolute;
+      top: 15px;
+      left: 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-top-right {
       position: absolute;
       top: 14px;
-      left: 16px;
+      right: 16px;
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--hint);
+      font-weight: 600;
     }
 
-    .card-tags-top {
-      position: absolute;
-      top: 12px;
-      right: 14px;
-      display: flex;
-      gap: 4px;
+    .card-top-right svg {
+      width: 18px;
+      height: 18px;
     }
 
     .card-word {
-      font-size: clamp(24px, 6vw, 34px);
-      font-weight: 800;
-      line-height: 1.25;
-      margin: 12px 0;
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 7vw, 38px);
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--ink);
+      margin: 6px 0 14px;
       word-break: break-word;
     }
 
@@ -552,30 +684,48 @@
       position: absolute;
       bottom: 14px;
       font-size: 12px;
-      color: var(--hint);
-      opacity: 0.75;
+      color: var(--ink-muted);
+      opacity: 0.72;
     }
 
     .hint-area {
-      margin-top: 12px;
+      margin-top: 4px;
       width: 100%;
       max-width: 440px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
     }
 
-    .hint-box {
+    .hint-card {
       width: 100%;
-      padding: 10px 14px;
-      border-radius: 12px;
-      background: rgba(234, 179, 8, 0.14);
-      border: 1px solid rgba(234, 179, 8, 0.32);
-      font-size: 14px;
-      color: var(--text);
+      background: var(--paper-soft);
+      border: 1px solid var(--paper-border);
+      border-radius: 13px;
+      padding: 11px 13px;
       text-align: left;
       animation: fadeIn 0.2s ease;
+    }
+
+    .hint-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: var(--sand);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .hint-text {
+      font-size: 14px;
+      color: var(--ink);
+      line-height: 1.4;
+      white-space: pre-wrap;
     }
 
     .study-controls {
@@ -587,25 +737,74 @@
     .study-controls .btn {
       padding: 15px 14px;
       font-size: 15px;
+      font-weight: 700;
       border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
     }
 
     .kbd-hint {
       text-align: center;
       font-size: 12px;
-      color: var(--hint);
+      color: var(--ink-on-dark-muted);
       margin-top: 14px;
+      opacity: 0.8;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      background: var(--paper);
+      border-top: 1px solid var(--paper-border);
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.22);
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .bottom-nav-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+    }
+
+    .nav-item {
+      background: transparent;
+      color: var(--ink-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .nav-item.active {
+      color: var(--bg-forest);
+      background: var(--paper-inset);
     }
 
     /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.52);
+      background: rgba(10, 18, 13, 0.68);
+      backdrop-filter: blur(3px);
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      z-index: 100;
+      z-index: 120;
       padding: 12px;
       animation: fadeIn 0.15s ease;
     }
@@ -619,13 +818,14 @@
     .modal {
       width: 100%;
       max-width: 520px;
-      max-height: 90vh;
+      max-height: 88vh;
       overflow-y: auto;
-      background: var(--card-bg);
-      color: var(--text);
-      border-radius: 20px;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--paper-border);
+      border-radius: 22px;
       padding: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
     }
 
     .modal-header {
@@ -636,8 +836,10 @@
     }
 
     .modal-title {
-      font-size: 18px;
+      font-family: var(--font-serif);
+      font-size: 20px;
       font-weight: 700;
+      color: var(--ink);
       margin: 0;
     }
 
@@ -650,7 +852,7 @@
       font-size: 13px;
       font-weight: 600;
       margin-bottom: 5px;
-      color: var(--hint);
+      color: var(--ink-muted);
     }
 
     .field input,
@@ -659,9 +861,9 @@
       width: 100%;
       padding: 11px 13px;
       border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
+      border: 1px solid var(--paper-border);
+      background: #FAF7F2;
+      color: var(--ink);
       font-family: inherit;
       font-size: 14px;
       outline: none;
@@ -670,11 +872,11 @@
     .field input:focus,
     .field textarea:focus,
     .field select:focus {
-      border-color: var(--accent);
+      border-color: var(--terracotta);
     }
 
     .field textarea {
-      min-height: 90px;
+      min-height: 92px;
       resize: vertical;
     }
 
@@ -688,16 +890,16 @@
       width: 38px;
       height: 38px;
       border-radius: 10px;
-      background: var(--bg);
-      border: 1px solid var(--border);
+      background: #FAF7F2;
+      border: 1px solid var(--paper-border);
       font-size: 20px;
       display: grid;
       place-items: center;
     }
 
     .emoji-opt.selected {
-      border-color: var(--accent);
-      background: rgba(59, 130, 246, 0.14);
+      border-color: var(--terracotta);
+      background: rgba(217, 122, 84, 0.18);
     }
 
     .checkbox-row {
@@ -707,20 +909,22 @@
       font-size: 14px;
       margin: 10px 0 14px;
       cursor: pointer;
+      color: var(--ink);
     }
 
     .checkbox-row input {
       width: 18px;
       height: 18px;
-      accent-color: var(--accent);
+      accent-color: var(--bg-forest);
     }
 
     .code-box {
-      background: var(--bg);
-      border: 1px dashed var(--border);
+      background: #FAF7F2;
+      border: 1px dashed var(--sand-dark);
       border-radius: 12px;
       padding: 12px;
       font-size: 13px;
+      color: var(--ink);
       word-break: break-all;
       margin: 10px 0;
     }
@@ -728,10 +932,11 @@
     .empty-state {
       text-align: center;
       padding: 36px 20px;
-      color: var(--hint);
-      background: var(--card-bg);
-      border: 1px dashed var(--border);
-      border-radius: var(--radius);
+      color: var(--ink-muted);
+      background: var(--paper);
+      border: 1px dashed var(--paper-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
     }
 
     .empty-state-icon {
@@ -742,23 +947,22 @@
     /* Toast */
     .toast {
       position: fixed;
-      bottom: 20px;
+      bottom: 82px;
       left: 50%;
       transform: translateX(-50%);
-      background: #1f2937;
-      color: #ffffff;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--sand);
       padding: 10px 18px;
       border-radius: 999px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       z-index: 200;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
       animation: fadeIn 0.2s ease;
       max-width: 90vw;
       text-align: center;
     }
-
-    .hidden { display: none !important; }
 
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(4px); }
@@ -768,23 +972,24 @@
 </head>
 <body>
   <div id="app" class="app-container"></div>
+  <nav id="bottom-nav" class="bottom-nav"></nav>
   <div id="modal-root"></div>
   <div id="toast-root"></div>
 
   <script>
     // =========================================================================
-    // 1. НАСТРОЙКИ ПОДКЛЮЧЕНИЯ (Заполни после создания проекта в Supabase и бота)
-    // Пока поля пустые — приложение работает в локальном режиме прямо в браузере!
+    // 1. НАСТРОЙКИ ПОДКЛЮЧЕНИЯ
+    // Впиши сюда username своего бота (без @), который ты создал в @BotFather
     // =========================================================================
     const CONFIG = {
-      SUPABASE_URL: "https://ckvyruyiqmoxlqqyjwos.supabase.co",        // Например: "https://abcdefg.supabase.co"
-      SUPABASE_ANON_KEY: "sb_publishable_ZvjuCm05K8tEiGk5zLqZqQ_GEeWKpqO",   // Твой public anon key из Supabase -> Project Settings -> API
-      BOT_USERNAME: "my_vocabflow_bot",        // Имя бота без @ (например: "my_vocab_study_bot")
-      MINI_APP_SHORT_NAME: ""  // Если создал Web App через /newapp (можно оставить пустым)
+      SUPABASE_URL: "https://ckvyruyiqmoxlqqyjwos.supabase.co",
+      SUPABASE_ANON_KEY: "sb_publishable_ZvjuCm05K8tEiGk5zLqZqQ_GEeWKpqO",
+      BOT_USERNAME: "my_vocabflow_bot",        // Например: "my_vocabflow_bot" (без @)
+      MINI_APP_SHORT_NAME: ""  // Если создавал через /newapp (можно оставить пустым)
     };
 
     // =========================================================================
-    // 2. СТАРТОВЫЕ СЛОВА (добавляются автоматически при первом входе)
+    // 2. СТАРТОВЫЕ СЛОВА (БЕЗ готовых подсказок — ассоциации ты добавляешь сам)
     // =========================================================================
     const STARTER_PACK = [
       {
@@ -792,36 +997,11 @@
         emoji: "💬",
         tags: ["разговорный", "база"],
         cards: [
-          {
-            word: "figure out",
-            translation: "разобраться, понять, выяснить",
-            association: "Как будто собираешь ФИГУРУ из пазла, пока не поймёшь картинку",
-            tags: ["фразовый"]
-          },
-          {
-            word: "eventually",
-            translation: "в конце концов, в итоге",
-            association: "Ложный друг! НЕ «возможно», а «в итоге после долгого пути» (event — финальное событие)",
-            tags: ["наречие"]
-          },
-          {
-            word: "awkward",
-            translation: "неловкий, неудобный",
-            association: "Звучит как «Ок, ворд…» — когда повис неловкий диалог",
-            tags: ["прилагательное"]
-          },
-          {
-            word: "relatable",
-            translation: "жизненный, близкий по ощущениям («жиза»)",
-            association: "От relate — соотноситься со мной",
-            tags: ["разговорный"]
-          },
-          {
-            word: "bring up",
-            translation: "поднять тему в разговоре",
-            association: "Буквально «вынести тему наверх» (up)",
-            tags: ["фразовый"]
-          }
+          { word: "figure out", translation: "разобраться, понять, выяснить", association: "", tags: ["фразовый"] },
+          { word: "eventually", translation: "в конце концов, в итоге", association: "", tags: ["наречие"] },
+          { word: "awkward", translation: "неловкий, неудобный", association: "", tags: ["прилагательное"] },
+          { word: "relatable", translation: "жизненный, близкий по ощущениям («жиза»)", association: "", tags: ["разговорный"] },
+          { word: "bring up", translation: "поднять тему в разговоре", association: "", tags: ["фразовый"] }
         ]
       },
       {
@@ -829,30 +1009,10 @@
         emoji: "✈️",
         tags: ["поездки", "практика"],
         cards: [
-          {
-            word: "itinerary",
-            translation: "маршрут поездки, план путешествия",
-            association: "Ай-ти-нерари — как чёткий маршрут в навигаторе",
-            tags: ["существительное"]
-          },
-          {
-            word: "layover",
-            translation: "пересадка с ожиданием в аэропорту",
-            association: "Lay over — буквально «отлёживаться» между рейсами",
-            tags: ["аэропорт"]
-          },
-          {
-            word: "book in advance",
-            translation: "забронировать заранее",
-            association: "Advance — «авансом», то есть заблаговременно",
-            tags: ["выражение"]
-          },
-          {
-            word: "boarding pass",
-            translation: "посадочный талон",
-            association: "Пропуск (pass) на борт (board)",
-            tags: ["аэропорт"]
-          }
+          { word: "itinerary", translation: "маршрут поездки, план путешествия", association: "", tags: ["существительное"] },
+          { word: "layover", translation: "пересадка с ожиданием в аэропорту", association: "", tags: ["аэропорт"] },
+          { word: "book in advance", translation: "забронировать заранее", association: "", tags: ["выражение"] },
+          { word: "boarding pass", translation: "посадочный талон", association: "", tags: ["аэропорт"] }
         ]
       },
       {
@@ -860,30 +1020,10 @@
         emoji: "⚡",
         tags: ["глаголы", "B1-B2"],
         cards: [
-          {
-            word: "run out of",
-            translation: "закончиться (о запасах, времени)",
-            association: "Все запасы «выбежали» наружу — ничего не осталось",
-            tags: ["фразовый"]
-          },
-          {
-            word: "put off",
-            translation: "откладывать на потом",
-            association: "Положить задачу (put) подальше в сторону (off)",
-            tags: ["фразовый"]
-          },
-          {
-            word: "come across",
-            translation: "случайно наткнуться, встретить",
-            association: "Шёл по дороге и «пересёкся» (across) с чем-то интересным",
-            tags: ["фразовый"]
-          },
-          {
-            word: "look forward to",
-            translation: "ждать с нетерпением",
-            association: "Смотришь вперёд (forward) на классное событие",
-            tags: ["фразовый"]
-          }
+          { word: "run out of", translation: "закончиться (о запасах, времени)", association: "", tags: ["фразовый"] },
+          { word: "put off", translation: "откладывать на потом", association: "", tags: ["фразовый"] },
+          { word: "come across", translation: "случайно наткнуться, встретить", association: "", tags: ["фразовый"] },
+          { word: "look forward to", translation: "ждать с нетерпением", association: "", tags: ["фразовый"] }
         ]
       }
     ];
@@ -891,12 +1031,33 @@
     const EMOJI_CHOICES = ["📁", "💬", "✈️", "⚡", "📚", "💼", "🎬", "🧠", "🔥", "🌍", "🎯", "💻", "🛠️", "🎵"];
 
     // =========================================================================
-    // 3. ИНИЦИАЛИЗАЦИЯ TELEGRAM И SUPABASE
+    // 3. SVG-ИКОНКИ В БОТАНИЧЕСКО-БУМАЖНОМ СТИЛЕ
+    // =========================================================================
+    const ICONS = {
+      sprig: `<svg class="brand-sprig" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20c4-4 9-9 14-15"/><path d="M12 13c-1-3 0-6 3-7 0 3-1 6-3 7Z"/><path d="M8 17c-3-1-5-3-4-6 3 0 5 2 4 6Z"/><path d="M14 14c3 0 5-2 6-5-3-1-5 1-6 5Z"/></svg>`,
+      camera: `<svg viewBox="0 0 36 36" fill="none"><rect x="4" y="10" width="28" height="19" rx="4" fill="#E8DFCE" stroke="#1C2B20" stroke-width="1.8"/><path d="M12 10l2.2-3.5h7.6L24 10" fill="#DFC29B" stroke="#1C2B20" stroke-width="1.8" stroke-linejoin="round"/><circle cx="18" cy="19.5" r="5.2" fill="#DFC29B" stroke="#1C2B20" stroke-width="1.8"/><circle cx="18" cy="19.5" r="2" fill="#1C2B20"/><circle cx="27" cy="14.5" r="1.2" fill="#1C2B20"/></svg>`,
+      folderNew: `<svg viewBox="0 0 36 36" fill="none"><path d="M5 10.5A2.5 2.5 0 0 1 7.5 8h7l2.5 3h11.5A2.5 2.5 0 0 1 31 13.5v13a2.5 2.5 0 0 1-2.5 2.5h-21A2.5 2.5 0 0 1 5 26.5v-16Z" fill="#DFC29B" stroke="#1C2B20" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 14h26v12.5A2.5 2.5 0 0 1 28.5 29h-21A2.5 2.5 0 0 1 5 26.5V14Z" fill="#EFE8DC" stroke="#1C2B20" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+      search: `<svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
+      cloud: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`,
+      flip: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`,
+      navHome: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>`,
+      navFolders: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>`,
+      navStudy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H9a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4.5A2.5 2.5 0 0 1 2 15.5v-10Z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H15a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h5.5a2.5 2.5 0 0 0 2.5-2.5v-10Z"/></svg>`,
+      navScan: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M20 8V6a2 2 0 0 0-2-2h-2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><circle cx="12" cy="12" r="3"/></svg>`,
+      navFriends: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`
+    };
+
+    // =========================================================================
+    // 4. ИНИЦИАЛИЗАЦИЯ TELEGRAM, SUPABASE И СЕРИИ ДНЕЙ
     // =========================================================================
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
       tg.ready();
       tg.expand();
+      try {
+        if (tg.setHeaderColor) tg.setHeaderColor("#17271C");
+        if (tg.setBackgroundColor) tg.setBackgroundColor("#17271C");
+      } catch (_) {}
     }
 
     const isCloudEnabled = Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY && window.supabase);
@@ -918,6 +1079,27 @@
     }
 
     const currentUser = getUserIdentity();
+
+    function updateDailyStreak() {
+      const key = "vocabflow_streak_" + currentUser.id;
+      const today = new Date().toISOString().slice(0, 10);
+      const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      let streak = { count: 1, lastDate: today };
+      try {
+        const saved = JSON.parse(localStorage.getItem(key) || "null");
+        if (saved && saved.lastDate) {
+          if (saved.lastDate === today) {
+            streak = saved;
+          } else if (saved.lastDate === yesterday) {
+            streak = { count: (saved.count || 0) + 1, lastDate: today };
+          }
+        }
+      } catch (_) {}
+      localStorage.setItem(key, JSON.stringify(streak));
+      return streak.count;
+    }
+
+    const streakDays = updateDailyStreak();
 
     function genId() {
       if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -964,6 +1146,14 @@
       )];
     }
 
+    function pluralDays(n) {
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${n} день`;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} дня`;
+      return `${n} дн.`;
+    }
+
     function showToast(msg) {
       const root = document.getElementById("toast-root");
       root.innerHTML = `<div class="toast">${escapeHtml(msg)}</div>`;
@@ -972,10 +1162,10 @@
     }
 
     // =========================================================================
-    // 4. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+    // 5. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
     // =========================================================================
     const state = {
-      view: "home", // 'home' | 'folder' | 'study'
+      view: "home", // 'home' | 'notebooks' | 'folder' | 'study-hub' | 'study' | 'friends'
       loading: true,
       folders: [],
       cards: [],
@@ -985,11 +1175,13 @@
       folderFilter: "all", // 'all' | 'learning' | 'known'
       folderTagFilter: "ALL",
       study: {
+        title: "",
+        folderId: null,
         queue: [],
         index: 0,
         flipped: false,
         showHint: false,
-        reverse: false, // false: EN->RU, true: RU->EN
+        reverse: false,
         knownCount: 0,
         repeatIds: [],
         finished: false
@@ -997,7 +1189,7 @@
     };
 
     // =========================================================================
-    // 5. СЛОЙ ХРАНЕНИЯ ДАННЫХ (SUPABASE + LOCALSTORAGE FALLBACK)
+    // 6. СЛОЙ ХРАНЕНИЯ ДАННЫХ (SUPABASE + LOCALSTORAGE FALLBACK)
     // =========================================================================
     const LOCAL_KEY = "vocabflow_data_v1_" + currentUser.id;
 
@@ -1081,7 +1273,7 @@
             owner_tg_id: currentUser.id,
             word: c.word,
             translation: c.translation,
-            association: c.association || "",
+            association: "",
             tags: c.tags || [],
             known: false,
             created_at: new Date().toISOString()
@@ -1103,7 +1295,7 @@
             folder_id: folder.id,
             word: c.word,
             translation: c.translation,
-            association: c.association || "",
+            association: "",
             tags: c.tags || []
           });
         }
@@ -1211,7 +1403,7 @@
     }
 
     // =========================================================================
-    // 6. ШЕРИНГ ПАПОК С ДРУЗЬЯМИ
+    // 7. ШЕРИНГ ПАПОК С ДРУЗЬЯМИ
     // =========================================================================
     async function createShareDeck(folderId, includeAssociations) {
       const folder = state.folders.find(f => f.id === folderId);
@@ -1248,7 +1440,6 @@
         }
         return { mode: "cloud", code, link, payload };
       } else {
-        // Локальный режим: компактный JSON-пакет для пересылки другу
         const jsonPack = JSON.stringify({
           folders: [{
             name: folder.name,
@@ -1272,7 +1463,6 @@
       if (!startParam.startsWith("share_")) return;
       const code = startParam.replace("share_", "").trim();
       if (!code || !isCloudEnabled) return;
-
       await openSharedDeckByCode(code);
     }
 
@@ -1300,7 +1490,7 @@
     }
 
     // =========================================================================
-    // 7. ВАРИАНТ А: ИМПОРТ ИЗ ЧАТА С ИИ (JSON)
+    // 8. ВАРИАНТ А: ИМПОРТ ИЗ ЧАТА С ИИ (JSON)
     // =========================================================================
     function buildAIPrompt() {
       const folderLines = state.folders.length
@@ -1309,7 +1499,7 @@
 
       return `Распознай английские слова и переводы с фото моего словарика.
 Разложи слова по моим существующим папкам, если они подходят по теме. Если подходящей папки нет — создай новую с подходящим эмодзи и 1–2 тегами.
-Добавь к каждому слову 1 короткий тег (например: "фразовый", "разговорный", "глагол", "выражение"). Поле "association" оставь пустым "".
+Добавь к каждому слову 1 короткий тег (например: "фразовый", "разговорный", "глагол", "выражение"). Поле "association" обязательно оставь пустым "" — ассоциации я добавлю сам.
 
 Мои текущие папки:
 ${folderLines}
@@ -1336,7 +1526,6 @@ ${folderLines}
 
     function parseImportJson(rawText) {
       let cleaned = rawText.trim();
-      // Убираем возможную обёртку ```json ... ```
       cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
       const parsed = JSON.parse(cleaned);
       if (!parsed || !Array.isArray(parsed.folders)) {
@@ -1405,8 +1594,15 @@ ${folderLines}
     }
 
     // =========================================================================
-    // 8. НАВИГАЦИЯ И КНОПКА НАЗАД В TELEGRAM
+    // 9. НАВИГАЦИЯ И КНОПКА НАЗАД В TELEGRAM
     // =========================================================================
+    function setView(viewName) {
+      state.view = viewName;
+      haptic("light");
+      render();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
     function syncTelegramBackButton() {
       if (!tg || !tg.BackButton) return;
       if (state.view === "home") {
@@ -1419,9 +1615,12 @@ ${folderLines}
     if (tg && tg.BackButton) {
       tg.BackButton.onClick(() => {
         if (state.view === "study") {
-          state.view = "folder";
+          state.view = state.study.folderId ? "folder" : "study-hub";
           render();
         } else if (state.view === "folder") {
+          state.view = "home";
+          render();
+        } else if (state.view !== "home") {
           state.view = "home";
           render();
         }
@@ -1435,20 +1634,29 @@ ${folderLines}
       state.view = "folder";
       haptic("light");
       render();
+      window.scrollTo({ top: 0, behavior: "instant" });
     }
 
     function startStudy(folderId, onlyLearning = false) {
-      let cards = state.cards.filter(c => c.folder_id === folderId);
+      let cards = folderId
+        ? state.cards.filter(c => c.folder_id === folderId)
+        : [...state.cards];
+
       if (onlyLearning) {
         const learning = cards.filter(c => !c.known);
         if (learning.length > 0) cards = learning;
       }
       if (cards.length === 0) {
-        showToast("В этой папке пока нет слов");
+        showToast("Здесь пока нет слов для тренировки");
         return;
       }
-      state.activeFolderId = folderId;
+
+      const folder = folderId ? state.folders.find(f => f.id === folderId) : null;
+      if (folderId) state.activeFolderId = folderId;
+
       state.study = {
+        title: folder ? folder.name : (onlyLearning ? "Все сложные слова" : "Весь словарь"),
+        folderId: folderId || null,
         queue: [...cards],
         index: 0,
         flipped: false,
@@ -1461,10 +1669,11 @@ ${folderLines}
       state.view = "study";
       haptic("light");
       render();
+      window.scrollTo({ top: 0, behavior: "instant" });
     }
 
     // =========================================================================
-    // 9. РЕНДЕР ЭКРАНОВ
+    // 10. РЕНДЕР ЭКРАНОВ И НИЖНЕЙ НАВИГАЦИИ
     // =========================================================================
     function getAllTags() {
       const set = new Set();
@@ -1473,16 +1682,78 @@ ${folderLines}
       return [...set].sort();
     }
 
+    function renderBottomNav() {
+      const nav = document.getElementById("bottom-nav");
+      const activeTab =
+        state.view === "home" ? "home" :
+        (state.view === "notebooks" || state.view === "folder") ? "notebooks" :
+        (state.view === "study-hub" || state.view === "study") ? "study" :
+        state.view === "friends" ? "friends" : "home";
+
+      nav.innerHTML = `
+        <div class="bottom-nav-inner">
+          <button class="nav-item ${activeTab === "home" ? "active" : ""}" onclick="setView('home')">
+            ${ICONS.navHome}
+            <span>Главная</span>
+          </button>
+          <button class="nav-item ${activeTab === "notebooks" ? "active" : ""}" onclick="setView('notebooks')">
+            ${ICONS.navFolders}
+            <span>Папки</span>
+          </button>
+          <button class="nav-item ${activeTab === "study" ? "active" : ""}" onclick="setView('study-hub')">
+            ${ICONS.navStudy}
+            <span>Учить</span>
+          </button>
+          <button class="nav-item" onclick="openImportModal()">
+            ${ICONS.navScan}
+            <span>ИИ-скан</span>
+          </button>
+          <button class="nav-item ${activeTab === "friends" ? "active" : ""}" onclick="setView('friends')">
+            ${ICONS.navFriends}
+            <span>Друзья</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderTopBrandHeader() {
+      return `
+        <div class="topbar">
+          <div class="brand">
+            <h1 class="brand-title">VocabFlow</h1>
+            ${ICONS.sprig}
+          </div>
+          <div class="status-pills">
+            <span class="pill-streak">🔥 ${pluralDays(streakDays)}</span>
+            <span class="pill-sync">
+              <span class="sync-indicator ${isCloudEnabled ? "cloud" : "local"}"></span>
+              <span>${isCloudEnabled ? "Облако" : "Локально"}</span>
+            </span>
+          </div>
+        </div>
+      `;
+    }
+
     function render() {
       syncTelegramBackButton();
+      renderBottomNav();
       const root = document.getElementById("app");
       if (state.loading) {
-        root.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⏳</div><div>Загружаем твой словарь…</div></div>`;
+        root.innerHTML = `
+          ${renderTopBrandHeader()}
+          <div class="empty-state">
+            <div class="empty-state-icon">🌿</div>
+            <div>Загружаем твой словарь…</div>
+          </div>
+        `;
         return;
       }
       if (state.view === "home") renderHome(root);
+      else if (state.view === "notebooks") renderNotebooks(root);
       else if (state.view === "folder") renderFolder(root);
+      else if (state.view === "study-hub") renderStudyHub(root);
       else if (state.view === "study") renderStudy(root);
+      else if (state.view === "friends") renderFriends(root);
     }
 
     function getFilteredFolders() {
@@ -1508,56 +1779,63 @@ ${folderLines}
       });
     }
 
-    function buildFolderListHtml() {
+    function buildFolderCardsMarkup(folders, showReset = true) {
+      if (folders.length === 0) {
+        return `
+          <div class="empty-state">
+            <div class="empty-state-icon">🗂️</div>
+            <div>Ничего не найдено</div>
+            ${showReset ? `
+              <div style="margin-top:12px;">
+                <button class="btn btn-primary btn-sm" onclick="state.search=''; state.activeTag='ALL'; render();">Сбросить фильтры</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="folder-list">
+          ${folders.map(folder => {
+            const fCards = state.cards.filter(c => c.folder_id === folder.id);
+            const known = fCards.filter(c => c.known).length;
+            const pct = fCards.length ? Math.round((known / fCards.length) * 100) : 0;
+            return `
+              <div class="paper-card folder-card" onclick="openFolder('${folder.id}')">
+                <div class="folder-icon-wrap">${escapeHtml(folder.emoji || "📁")}</div>
+                <div class="folder-body">
+                  <div class="folder-head-row">
+                    <h2 class="folder-name">${escapeHtml(folder.name)}</h2>
+                    <span class="folder-count">${known}/${fCards.length} слов</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width:${pct}%"></div>
+                  </div>
+                  <div class="folder-foot-row">
+                    <div class="tags-inline">
+                      ${(folder.tags || []).map(t => `<span class="mini-tag">#${escapeHtml(t)}</span>`).join("")}
+                    </div>
+                    <div class="folder-quick-actions" onclick="event.stopPropagation()">
+                      <button class="btn btn-primary btn-sm" onclick="startStudy('${folder.id}', false)">Учить</button>
+                      <button class="btn-icon" style="width:31px;height:31px;font-size:13px;" title="Поделиться" onclick="openShareModal('${folder.id}')">↗️</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function buildHomeFoldersSection() {
       const filteredFolders = getFilteredFolders();
       return `
         <div class="section-row">
           <span class="section-title">Мои папки (${filteredFolders.length})</span>
-          ${isCloudEnabled ? `<button class="btn btn-sm" onclick="openCodeReceivePrompt()">🔗 Ввести код</button>` : ""}
+          <button class="btn btn-dark-ghost btn-sm" onclick="openCardModal()">＋ Слово</button>
         </div>
-
-        ${filteredFolders.length === 0 ? `
-          <div class="empty-state">
-            <div class="empty-state-icon">🗂️</div>
-            <div>Ничего не найдено</div>
-            <div style="margin-top:12px;">
-              <button class="btn btn-primary btn-sm" onclick="state.search=''; state.activeTag='ALL'; render();">Сбросить фильтры</button>
-            </div>
-          </div>
-        ` : `
-          <div class="folder-list">
-            ${filteredFolders.map(folder => {
-              const fCards = state.cards.filter(c => c.folder_id === folder.id);
-              const known = fCards.filter(c => c.known).length;
-              const pct = fCards.length ? Math.round((known / fCards.length) * 100) : 0;
-              return `
-                <div class="folder-card" onclick="openFolder('${folder.id}')">
-                  <div class="folder-top">
-                    <div class="folder-info">
-                      <div class="folder-emoji">${escapeHtml(folder.emoji || "📁")}</div>
-                      <div>
-                        <h2 class="folder-name">${escapeHtml(folder.name)}</h2>
-                        <div class="folder-meta">${fCards.length} слов • выучено ${known}</div>
-                      </div>
-                    </div>
-                    <div class="folder-actions" onclick="event.stopPropagation()">
-                      <button class="btn btn-primary btn-sm" onclick="startStudy('${folder.id}', false)">Учить</button>
-                      <button class="btn-icon" style="width:32px;height:32px;font-size:14px;" title="Поделиться" onclick="openShareModal('${folder.id}')">↗️</button>
-                    </div>
-                  </div>
-                  ${(folder.tags && folder.tags.length) ? `
-                    <div class="tags-inline">
-                      ${folder.tags.map(t => `<span class="mini-tag">#${escapeHtml(t)}</span>`).join("")}
-                    </div>
-                  ` : ""}
-                  <div class="progress-track">
-                    <div class="progress-fill" style="width:${pct}%"></div>
-                  </div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        `}
+        ${buildFolderCardsMarkup(filteredFolders, true)}
       `;
     }
 
@@ -1565,54 +1843,32 @@ ${folderLines}
       state.search = val;
       const container = document.getElementById("home-folders-container");
       if (container) {
-        container.innerHTML = buildFolderListHtml();
+        container.innerHTML = buildHomeFoldersSection();
       }
     }
 
     function renderHome(root) {
       const allTags = getAllTags();
-      const totalWords = state.cards.length;
-      const totalKnown = state.cards.filter(c => c.known).length;
 
       root.innerHTML = `
-        <div class="topbar">
-          <div class="brand">
-            <div class="brand-logo">V</div>
-            <div>
-              <h1 class="brand-title">VocabFlow</h1>
-              <div class="brand-sub">
-                <span class="sync-dot ${isCloudEnabled ? "cloud" : "local"}"></span>
-                <span>${isCloudEnabled ? "Облако Telegram" : "Локальный режим"} • ${totalKnown}/${totalWords} слов</span>
-              </div>
-            </div>
-          </div>
-          <div class="topbar-actions">
-            <button class="btn-icon" title="Добавить слово" onclick="openCardModal()">＋</button>
-          </div>
-        </div>
+        ${renderTopBrandHeader()}
 
         <div class="quick-bar">
           <button class="quick-card" onclick="openImportModal()">
-            <span class="quick-card-icon">📸</span>
-            <span>
-              <span class="quick-card-title">Импорт от ИИ</span>
-              <span class="quick-card-sub">Из фото словарика</span>
-            </span>
+            ${ICONS.camera}
+            <span class="quick-card-title">Скан словарика (ИИ)</span>
           </button>
           <button class="quick-card" onclick="openFolderModal()">
-            <span class="quick-card-icon">📁</span>
-            <span>
-              <span class="quick-card-title">Новая папка</span>
-              <span class="quick-card-sub">Тема + теги</span>
-            </span>
+            ${ICONS.folderNew}
+            <span class="quick-card-title">Новая папка</span>
           </button>
         </div>
 
         <div class="search-box">
-          <span class="search-icon">🔍</span>
+          ${ICONS.search}
           <input
             type="text"
-            placeholder="Поиск по папкам, словам, переводам…"
+            placeholder="Поиск по словам, переводам, темам…"
             value="${escapeHtml(state.search)}"
             oninput="onHomeSearchInput(this.value)"
           />
@@ -1628,8 +1884,32 @@ ${folderLines}
         ` : ""}
 
         <div id="home-folders-container">
-          ${buildFolderListHtml()}
+          ${buildHomeFoldersSection()}
         </div>
+      `;
+    }
+
+    function renderNotebooks(root) {
+      const totalWords = state.cards.length;
+      const totalKnown = state.cards.filter(c => c.known).length;
+
+      root.innerHTML = `
+        ${renderTopBrandHeader()}
+
+        <div class="section-row">
+          <span class="section-title">Все папки (${state.folders.length})</span>
+          <button class="btn btn-sand btn-sm" onclick="openFolderModal()">＋ Новая папка</button>
+        </div>
+
+        <div class="paper-card" style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div>
+            <div style="font-size:13px; color:var(--ink-muted);">Всего в словаре</div>
+            <div style="font-family:var(--font-serif); font-size:20px; font-weight:700;">${totalKnown} из ${totalWords} выучено</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openCardModal()">＋ Добавить слово</button>
+        </div>
+
+        ${buildFolderCardsMarkup(state.folders, false)}
       `;
     }
 
@@ -1644,6 +1924,7 @@ ${folderLines}
       const allFolderCards = state.cards.filter(c => c.folder_id === folder.id);
       const knownCount = allFolderCards.filter(c => c.known).length;
       const learningCount = allFolderCards.length - knownCount;
+      const pct = allFolderCards.length ? Math.round((knownCount / allFolderCards.length) * 100) : 0;
       const cardTags = [...new Set(allFolderCards.flatMap(c => c.tags || []))].sort();
 
       const visibleCards = allFolderCards.filter(c => {
@@ -1655,45 +1936,48 @@ ${folderLines}
 
       root.innerHTML = `
         <div class="topbar">
-          <button class="btn btn-sm" onclick="state.view='home'; render();">← Папки</button>
-          <div class="topbar-actions">
-            <button class="btn btn-sm" onclick="openShareModal('${folder.id}')">↗️ Поделиться</button>
-            <button class="btn-icon" style="width:34px;height:34px;font-size:15px;" title="Изменить папку" onclick="openFolderModal('${folder.id}')">✏️</button>
+          <button class="btn btn-dark-ghost btn-sm" onclick="setView('home')">← Назад</button>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-dark-ghost btn-sm" onclick="openShareModal('${folder.id}')">↗️ Поделиться</button>
+            <button class="btn-icon btn-icon-dark" title="Изменить папку" onclick="openFolderModal('${folder.id}')">✏️</button>
           </div>
         </div>
 
-        <div class="folder-card" style="cursor:default; margin-bottom:14px;">
-          <div class="folder-info" style="margin-bottom:10px;">
-            <div class="folder-emoji">${escapeHtml(folder.emoji || "📁")}</div>
-            <div>
-              <h2 class="folder-name" style="font-size:19px;">${escapeHtml(folder.name)}</h2>
-              <div class="folder-meta">Всего: ${allFolderCards.length} • Выучено: ${knownCount} • Осталось: ${learningCount}</div>
+        <div class="paper-card" style="margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+            <div class="folder-icon-wrap" style="margin-top:0;">${escapeHtml(folder.emoji || "📁")}</div>
+            <div style="min-width:0; flex:1;">
+              <h2 class="folder-name" style="font-family:var(--font-serif); font-size:21px;">${escapeHtml(folder.name)}</h2>
+              <div style="font-size:13px; color:var(--ink-muted);">Всего: ${allFolderCards.length} • Выучено: ${knownCount} • Учу: ${learningCount}</div>
             </div>
           </div>
+          <div class="progress-track" style="margin-bottom:10px;">
+            <div class="progress-fill" style="width:${pct}%"></div>
+          </div>
           ${(folder.tags && folder.tags.length) ? `
-            <div class="tags-inline">
+            <div class="tags-inline" style="margin-bottom:12px;">
               ${folder.tags.map(t => `<span class="mini-tag">#${escapeHtml(t)}</span>`).join("")}
             </div>
           ` : ""}
-          <div style="display:grid; grid-template-columns: 1fr ${learningCount > 0 && knownCount > 0 ? "1fr" : ""}; gap:8px; margin-top:12px;">
+          <div style="display:grid; grid-template-columns: 1fr ${learningCount > 0 && knownCount > 0 ? "1fr" : ""}; gap:8px;">
             <button class="btn btn-primary btn-full" onclick="startStudy('${folder.id}', false)" ${allFolderCards.length === 0 ? "disabled" : ""}>
               🃏 Учить все (${allFolderCards.length})
             </button>
             ${learningCount > 0 && knownCount > 0 ? `
-              <button class="btn btn-warn btn-full" onclick="startStudy('${folder.id}', true)">
-                🔥 Только сложные (${learningCount})
+              <button class="btn btn-terracotta btn-full" onclick="startStudy('${folder.id}', true)">
+                🔥 Сложные (${learningCount})
               </button>
             ` : ""}
           </div>
         </div>
 
         <div class="section-row">
-          <div style="display:flex; gap:6px;">
-            <button class="tag-pill ${state.folderFilter === "all" ? "active" : ""}" onclick="state.folderFilter='all'; render();">Все (${allFolderCards.length})</button>
-            <button class="tag-pill ${state.folderFilter === "learning" ? "active" : ""}" onclick="state.folderFilter='learning'; render();">Учу (${learningCount})</button>
-            <button class="tag-pill ${state.folderFilter === "known" ? "active" : ""}" onclick="state.folderFilter='known'; render();">Знаю (${knownCount})</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="tag-pill-soft ${state.folderFilter === "all" ? "active" : ""}" onclick="state.folderFilter='all'; render();">Все (${allFolderCards.length})</button>
+            <button class="tag-pill-soft ${state.folderFilter === "learning" ? "active" : ""}" onclick="state.folderFilter='learning'; render();">Учу (${learningCount})</button>
+            <button class="tag-pill-soft ${state.folderFilter === "known" ? "active" : ""}" onclick="state.folderFilter='known'; render();">Знаю (${knownCount})</button>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="openCardModal(null, '${folder.id}')">＋ Слово</button>
+          <button class="btn btn-sand btn-sm" onclick="openCardModal(null, '${folder.id}')">＋ Слово</button>
         </div>
 
         ${cardTags.length ? `
@@ -1710,7 +1994,7 @@ ${folderLines}
             <div class="empty-state-icon">📝</div>
             <div>Здесь пока нет слов</div>
             <div style="margin-top:12px;">
-              <button class="btn btn-primary btn-sm" onclick="openCardModal(null, '${folder.id}')">Добавить первое слово</button>
+              <button class="btn btn-primary btn-sm" onclick="openCardModal(null, '${folder.id}')">Добавить слово</button>
             </div>
           </div>
         ` : visibleCards.map(card => `
@@ -1723,43 +2007,92 @@ ${folderLines}
               <div class="word-ru">${escapeHtml(card.translation)}</div>
               ${card.association ? `<div class="word-assoc">💡 ${escapeHtml(card.association)}</div>` : ""}
               ${(card.tags && card.tags.length) ? `
-                <div class="tags-inline" style="margin-top:7px; margin-bottom:0;">
+                <div class="tags-inline" style="margin-top:8px;">
                   ${card.tags.map(t => `<span class="mini-tag">#${escapeHtml(t)}</span>`).join("")}
                 </div>
               ` : ""}
             </div>
             <div class="word-btns">
-              <button class="btn-icon" style="width:34px;height:34px;font-size:14px;" title="Редактировать" onclick="openCardModal('${card.id}')">✏️</button>
-              <button class="btn-icon" style="width:34px;height:34px;font-size:14px;" title="Удалить" onclick="confirmDeleteCard('${card.id}')">🗑️</button>
+              <button class="btn-icon" title="Редактировать" onclick="openCardModal('${card.id}')">✏️</button>
+              <button class="btn-icon" title="Удалить" onclick="confirmDeleteCard('${card.id}')">🗑️</button>
             </div>
           </div>
         `).join("")}
       `;
     }
 
+    function renderStudyHub(root) {
+      const totalWords = state.cards.length;
+      const learningWords = state.cards.filter(c => !c.known).length;
+
+      root.innerHTML = `
+        ${renderTopBrandHeader()}
+
+        <div class="section-row">
+          <span class="section-title">Быстрая тренировка</span>
+        </div>
+
+        <div class="paper-card" style="margin-bottom:16px;">
+          <div style="font-family:var(--font-serif); font-size:20px; font-weight:700; margin-bottom:4px;">Карточки по всему словарю</div>
+          <div style="font-size:13px; color:var(--ink-muted); margin-bottom:14px;">
+            На повторении сейчас: <strong>${learningWords}</strong> из ${totalWords} слов
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr ${learningWords > 0 ? "1fr" : ""}; gap:8px;">
+            <button class="btn btn-primary btn-full" onclick="startStudy(null, false)" ${totalWords === 0 ? "disabled" : ""}>🃏 Все слова (${totalWords})</button>
+            ${learningWords > 0 ? `
+              <button class="btn btn-terracotta btn-full" onclick="startStudy(null, true)">🔥 Только учу (${learningWords})</button>
+            ` : ""}
+          </div>
+        </div>
+
+        <div class="section-row">
+          <span class="section-title">Или выбери папку</span>
+        </div>
+
+        <div class="folder-list">
+          ${state.folders.map(folder => {
+            const fCards = state.cards.filter(c => c.folder_id === folder.id);
+            const known = fCards.filter(c => c.known).length;
+            return `
+              <div class="paper-card" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                <div style="display:flex; align-items:center; gap:11px; min-width:0;">
+                  <div class="folder-icon-wrap" style="margin-top:0; width:40px; height:40px; font-size:20px;">${escapeHtml(folder.emoji || "📁")}</div>
+                  <div style="min-width:0;">
+                    <div class="folder-name" style="font-size:15px;">${escapeHtml(folder.name)}</div>
+                    <div style="font-size:12px; color:var(--ink-muted);">${known}/${fCards.length} выучено</div>
+                  </div>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="startStudy('${folder.id}', false)" ${fCards.length === 0 ? "disabled" : ""}>Учить</button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
     function renderStudy(root) {
-      const folder = state.folders.find(f => f.id === state.activeFolderId);
       const s = state.study;
+      const backTarget = s.folderId ? "folder" : "study-hub";
 
       if (s.finished) {
         const repeatCount = s.repeatIds.length;
         root.innerHTML = `
           <div class="topbar">
-            <button class="btn btn-sm" onclick="state.view='folder'; render();">← К папке</button>
-            <span class="study-counter">${escapeHtml(folder ? folder.name : "")}</span>
+            <button class="btn btn-dark-ghost btn-sm" onclick="setView('${backTarget}')">← Выход</button>
+            <span class="study-counter">${escapeHtml(s.title)}</span>
           </div>
-          <div class="folder-card" style="text-align:center; padding:32px 20px; cursor:default;">
-            <div style="font-size:46px; margin-bottom:10px;">${repeatCount === 0 ? "🎉" : "💪"}</div>
-            <h2 style="margin:0 0 8px;">Раунд завершён!</h2>
-            <p style="color:var(--hint); margin:0 0 22px;">
-              Знаю: <strong>${s.knownCount}</strong> • На повторение: <strong>${repeatCount}</strong>
+          <div class="paper-card" style="text-align:center; padding:34px 22px;">
+            <div style="font-size:48px; margin-bottom:10px;">${repeatCount === 0 ? "🎉" : "🌿"}</div>
+            <h2 style="font-family:var(--font-serif); font-size:24px; margin:0 0 8px;">Раунд завершён!</h2>
+            <p style="color:var(--ink-muted); margin:0 0 22px;">
+              Знаю: <strong>${s.knownCount}</strong> • Ещё учу: <strong>${repeatCount}</strong>
             </p>
             <div style="display:grid; gap:10px;">
               ${repeatCount > 0 ? `
-                <button class="btn btn-warn btn-full" onclick="restartStudyRepeat()">🔥 Повторить сложные (${repeatCount})</button>
+                <button class="btn btn-terracotta btn-full" onclick="restartStudyRepeat()">🔥 Повторить сложные (${repeatCount})</button>
               ` : ""}
-              <button class="btn btn-primary btn-full" onclick="startStudy('${state.activeFolderId}', false)">🔄 Пройти папку заново</button>
-              <button class="btn btn-full" onclick="state.view='folder'; render();">Вернуться к списку слов</button>
+              <button class="btn btn-primary btn-full" onclick="startStudy(${s.folderId ? `'${s.folderId}'` : "null"}, false)">🔄 Пройти ещё раз</button>
+              <button class="btn btn-full" onclick="setView('${backTarget}')">Вернуться назад</button>
             </div>
           </div>
         `;
@@ -1768,23 +2101,23 @@ ${folderLines}
 
       const card = s.queue[s.index];
       const liveCard = state.cards.find(c => c.id === card.id) || card;
-      const pct = Math.round(((s.index) / s.queue.length) * 100);
+      const pct = Math.round((s.index / s.queue.length) * 100);
       const frontText = s.reverse ? liveCard.translation : liveCard.word;
       const backText = s.reverse ? liveCard.word : liveCard.translation;
-      const frontLabel = s.reverse ? "Перевод (RU)" : "Слово (EN)";
-      const backLabel = s.reverse ? "Слово (EN)" : "Перевод (RU)";
+      const frontLabel = s.reverse ? "Перевод" : "Слово";
+      const backLabel = s.reverse ? "Слово" : "Перевод";
 
       root.innerHTML = `
         <div class="study-header">
-          <button class="btn btn-sm" onclick="state.view='folder'; render();">← Выход</button>
+          <button class="btn btn-dark-ghost btn-sm" onclick="setView('${backTarget}')">← Выход</button>
           <span class="study-counter">${s.index + 1} / ${s.queue.length}</span>
           <div class="study-options">
-            <button class="btn btn-sm" title="Поменять направление" onclick="toggleStudyReverse()">${s.reverse ? "RU→EN" : "EN→RU"}</button>
-            <button class="btn btn-sm" title="Перемешать" onclick="shuffleStudyQueue()">🔀</button>
+            <button class="btn btn-dark-ghost btn-sm" title="Поменять направление" onclick="toggleStudyReverse()">${s.reverse ? "RU→EN" : "EN→RU"}</button>
+            <button class="btn btn-dark-ghost btn-sm" title="Перемешать" onclick="shuffleStudyQueue()">🔀</button>
           </div>
         </div>
 
-        <div class="progress-track" style="margin-bottom:8px;">
+        <div class="study-progress-dark">
           <div class="progress-fill" style="width:${pct}%"></div>
         </div>
 
@@ -1792,22 +2125,29 @@ ${folderLines}
           <div class="flashcard ${s.flipped ? "flipped" : ""}">
             <!-- Лицевая сторона -->
             <div class="card-face">
-              <span class="card-label">${frontLabel}</span>
-              <div class="card-tags-top">
-                ${(liveCard.tags || []).slice(0, 2).map(t => `<span class="mini-tag">#${escapeHtml(t)}</span>`).join("")}
+              <div class="card-top-left">
+                ${(liveCard.tags && liveCard.tags.length)
+                  ? liveCard.tags.slice(0, 2).map(t => `<span class="mini-tag">#${escapeHtml(t)}</span>`).join("")
+                  : `<span class="mini-tag">${frontLabel}</span>`}
               </div>
+              <div class="card-top-right">${ICONS.flip}</div>
 
               <div class="card-word">${escapeHtml(frontText)}</div>
 
               <div class="hint-area" onclick="event.stopPropagation()">
                 ${liveCard.association ? `
-                  <button class="btn btn-sm" onclick="toggleStudyHint()">
+                  <button class="btn btn-sand btn-sm" onclick="toggleStudyHint()">
                     ${s.showHint ? "🙈 Скрыть подсказку" : "💡 Показать подсказку"}
                   </button>
-                  ${s.showHint ? `<div class="hint-box">💡 ${escapeHtml(liveCard.association)}</div>` : ""}
+                  ${s.showHint ? `
+                    <div class="hint-card">
+                      <span class="hint-badge">💡 Подсказка</span>
+                      <div class="hint-text">${escapeHtml(liveCard.association)}</div>
+                    </div>
+                  ` : ""}
                 ` : `
-                  <button class="btn btn-sm" style="opacity:0.75;" onclick="openQuickAssocModal('${liveCard.id}')">
-                    ＋ Добавить ассоциацию
+                  <button class="btn btn-sm" onclick="openQuickAssocModal('${liveCard.id}')">
+                    ＋ Добавить свою подсказку
                   </button>
                 `}
               </div>
@@ -1817,15 +2157,22 @@ ${folderLines}
 
             <!-- Обратная сторона -->
             <div class="card-face card-face-back">
-              <span class="card-label">${backLabel}</span>
+              <div class="card-top-left">
+                <span class="mini-tag">${backLabel}</span>
+              </div>
+              <div class="card-top-right">${ICONS.flip}</div>
+
               <div class="card-word">${escapeHtml(backText)}</div>
 
               <div class="hint-area" onclick="event.stopPropagation()">
                 ${liveCard.association ? `
-                  <div class="hint-box">💡 ${escapeHtml(liveCard.association)}</div>
+                  <div class="hint-card">
+                    <span class="hint-badge">💡 Подсказка</span>
+                    <div class="hint-text">${escapeHtml(liveCard.association)}</div>
+                  </div>
                 ` : ""}
                 <button class="btn btn-sm" onclick="openQuickAssocModal('${liveCard.id}')">
-                  ${liveCard.association ? "✏️ Изменить ассоциацию" : "＋ Добавить ассоциацию"}
+                  ${liveCard.association ? "✏️ Изменить подсказку" : "＋ Добавить свою подсказку"}
                 </button>
               </div>
             </div>
@@ -1833,12 +2180,66 @@ ${folderLines}
         </div>
 
         <div class="study-controls">
-          <button class="btn btn-warn" onclick="answerStudyCard(false)">😕 Ещё учу</button>
-          <button class="btn btn-success" onclick="answerStudyCard(true)">✅ Знаю</button>
+          <button class="btn btn-terracotta" onclick="answerStudyCard(false)">😕 Ещё учу</button>
+          <button class="btn btn-sage" onclick="answerStudyCard(true)">✅ Знаю</button>
         </div>
 
         <div class="kbd-hint">На ПК: Пробел — переворот • H — подсказка • ← / → — ответ</div>
       `;
+    }
+
+    function renderFriends(root) {
+      root.innerHTML = `
+        ${renderTopBrandHeader()}
+
+        <div class="section-row">
+          <span class="section-title">Обмен с друзьями</span>
+        </div>
+
+        <div class="paper-card" style="margin-bottom:14px;">
+          <div style="font-family:var(--font-serif); font-size:19px; font-weight:700; margin-bottom:4px;">Получить папку по коду</div>
+          <div style="font-size:13px; color:var(--ink-muted); margin-bottom:12px;">
+            Если друг отправил тебе код подборки, введи его здесь — папка скопируется в твой словарь.
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input id="friends-code-input" type="text" placeholder="Код подборки (например, k8m2x9p4)"
+              style="flex:1; padding:10px 12px; border-radius:11px; border:1px solid var(--paper-border); background:#FAF7F2; color:var(--ink); font-size:14px; outline:none;" />
+            <button class="btn btn-primary" onclick="submitFriendsCode()">Найти</button>
+          </div>
+        </div>
+
+        <div class="section-row">
+          <span class="section-title">Поделиться своей папкой</span>
+        </div>
+
+        <div class="folder-list">
+          ${state.folders.map(folder => {
+            const count = state.cards.filter(c => c.folder_id === folder.id).length;
+            return `
+              <div class="paper-card" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                <div style="display:flex; align-items:center; gap:11px; min-width:0;">
+                  <div class="folder-icon-wrap" style="margin-top:0; width:40px; height:40px; font-size:20px;">${escapeHtml(folder.emoji || "📁")}</div>
+                  <div style="min-width:0;">
+                    <div class="folder-name" style="font-size:15px;">${escapeHtml(folder.name)}</div>
+                    <div style="font-size:12px; color:var(--ink-muted);">${count} слов</div>
+                  </div>
+                </div>
+                <button class="btn btn-sand btn-sm" onclick="openShareModal('${folder.id}')" ${count === 0 ? "disabled" : ""}>↗️ Отправить</button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    async function submitFriendsCode() {
+      const input = document.getElementById("friends-code-input");
+      const code = input ? input.value.trim() : "";
+      if (!code) {
+        showToast("Введи код подборки");
+        return;
+      }
+      await openSharedDeckByCode(code);
     }
 
     function flipStudyCard() {
@@ -1885,10 +2286,8 @@ ${folderLines}
         s.repeatIds.push(card.id);
       }
 
-      // Обновляем статус в фоне
       dbUpdateCard(card.id, { known: isKnown }).catch(console.error);
 
-      // Переходим к следующей карточке
       s.flipped = false;
       s.showHint = false;
       if (s.index + 1 >= s.queue.length) {
@@ -1903,11 +2302,11 @@ ${folderLines}
       const ids = new Set(state.study.repeatIds);
       const repeatCards = state.cards.filter(c => ids.has(c.id));
       state.study = {
+        ...state.study,
         queue: repeatCards,
         index: 0,
         flipped: false,
         showHint: false,
-        reverse: state.study.reverse,
         knownCount: 0,
         repeatIds: [],
         finished: false
@@ -1935,7 +2334,7 @@ ${folderLines}
     });
 
     // =========================================================================
-    // 10. МОДАЛЬНЫЕ ОКНА
+    // 11. МОДАЛЬНЫЕ ОКНА
     // =========================================================================
     function closeModal() {
       document.getElementById("modal-root").innerHTML = "";
@@ -2055,8 +2454,8 @@ ${folderLines}
           <input id="c-trans" type="text" placeholder="Например: сдаваться, бросать" value="${escapeHtml(existing ? existing.translation : "")}" />
         </div>
         <div class="field">
-          <label>Ассоциация-подсказка (необязательно)</label>
-          <textarea id="c-assoc" placeholder="Напиши свою личную ассоциацию, чтобы быстрее вспомнить слово…">${escapeHtml(existing ? existing.association : "")}</textarea>
+          <label>Личная ассоциация-подсказка (необязательно)</label>
+          <textarea id="c-assoc" placeholder="Напиши свою ассоциацию, чтобы быстрее вспомнить слово…">${escapeHtml(existing ? existing.association : "")}</textarea>
         </div>
         <div class="field">
           <label>Теги слова (через запятую)</label>
@@ -2101,20 +2500,23 @@ ${folderLines}
       render();
     }
 
-    // --- Быстрое редактирование ассоциации прямо на карточке ---
+    // --- Быстрое добавление / редактирование ассоциации на карточке ---
     function openQuickAssocModal(cardId) {
       const card = state.cards.find(c => c.id === cardId);
       if (!card) return;
       showModal(`
         <div class="modal-header">
-          <h3 class="modal-title">💡 Ассоциация для «${escapeHtml(card.word)}»</h3>
+          <h3 class="modal-title">💡 Подсказка для «${escapeHtml(card.word)}»</h3>
           <button class="btn-icon" style="width:32px;height:32px;" onclick="closeModal()">✕</button>
         </div>
         <div class="field">
-          <label>Твоя подсказка (появится по кнопке «Показать подсказку»)</label>
+          <label>Твоя личная ассоциация (откроется по кнопке «Показать подсказку»)</label>
           <textarea id="qa-text" placeholder="Придумай яркий образ или созвучие…">${escapeHtml(card.association || "")}</textarea>
         </div>
-        <button class="btn btn-primary btn-full" onclick="saveQuickAssoc('${card.id}')">Сохранить ассоциацию</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary btn-full" onclick="saveQuickAssoc('${card.id}')">Сохранить</button>
+          ${card.association ? `<button class="btn btn-danger" onclick="clearQuickAssoc('${card.id}')">Очистить</button>` : ""}
+        </div>
       `);
       setTimeout(() => document.getElementById("qa-text")?.focus(), 60);
     }
@@ -2123,7 +2525,14 @@ ${folderLines}
       const text = document.getElementById("qa-text").value.trim();
       await dbUpdateCard(cardId, { association: text });
       closeModal();
-      showToast("Ассоциация сохранена");
+      showToast(text ? "Подсказка сохранена" : "Подсказка удалена");
+      render();
+    }
+
+    async function clearQuickAssoc(cardId) {
+      await dbUpdateCard(cardId, { association: "" });
+      closeModal();
+      showToast("Подсказка очищена");
       render();
     }
 
@@ -2131,17 +2540,17 @@ ${folderLines}
     function openImportModal() {
       showModal(`
         <div class="modal-header">
-          <h3 class="modal-title">📸 Импорт слов из чата</h3>
+          <h3 class="modal-title">📸 Скан словарика (ИИ)</h3>
           <button class="btn-icon" style="width:32px;height:32px;" onclick="closeModal()">✕</button>
         </div>
-        <p style="font-size:13px; color:var(--hint); margin-top:0;">
+        <p style="font-size:13px; color:var(--ink-muted); margin-top:0;">
           <strong>Шаг 1.</strong> Скопируй промпт со списком твоих папок и отправь его вместе с фото словарика в чат с ИИ.
         </p>
-        <button class="btn btn-full" style="margin-bottom:14px;" onclick="copyAIPrompt()">📋 Скопировать промпт и мои темы</button>
+        <button class="btn btn-sand btn-full" style="margin-bottom:14px;" onclick="copyAIPrompt()">📋 Скопировать промпт и мои темы</button>
 
         <div class="field">
-          <label>Шаг 2. Вставь JSON, который вернул ИИ (или которым поделился друг)</label>
-          <textarea id="import-json" style="min-height:140px; font-family:monospace; font-size:12px;" placeholder='{"folders": [{"name": "Travel", "emoji": "✈️", "tags": ["поездки"], "words": [{"word": "trip", "translation": "поездка", "tags": []}]}]}'></textarea>
+          <label>Шаг 2. Вставь JSON, который вернул ИИ</label>
+          <textarea id="import-json" style="min-height:140px; font-family:monospace; font-size:12px;" placeholder='{"folders": [{"name": "Travel", "emoji": "✈️", "tags": ["поездки"], "words": [{"word": "trip", "translation": "поездка", "association": "", "tags": []}]}]}'></textarea>
         </div>
         <button class="btn btn-primary btn-full" onclick="runImportFromModal()">Импортировать слова</button>
       `);
@@ -2190,7 +2599,7 @@ ${folderLines}
           <h3 class="modal-title">↗️ Поделиться папкой</h3>
           <button class="btn-icon" style="width:32px;height:32px;" onclick="closeModal()">✕</button>
         </div>
-        <p style="font-size:14px; margin-top:0;">
+        <p style="font-size:14px; margin-top:0; color:var(--ink);">
           Папка <strong>${escapeHtml(folder.emoji)} ${escapeHtml(folder.name)}</strong> (${count} слов).
           Друг получит отдельную копию в свой словарь — его прогресс не повлияет на твой.
         </p>
@@ -2217,9 +2626,9 @@ ${folderLines}
           window.__lastShareTgUrl = `https://t.me/share/url?url=${encodeURIComponent(res.link)}&text=${encodeURIComponent("Держи мою папку со словами в VocabFlow: " + res.payload.folder_name)}`;
           box.innerHTML = `
             <div class="code-box">
-              <div style="font-size:12px; color:var(--hint); margin-bottom:4px;">Ссылка для Telegram:</div>
+              <div style="font-size:12px; color:var(--ink-muted); margin-bottom:4px;">Ссылка для Telegram:</div>
               <div>${escapeHtml(res.link)}</div>
-              <div style="font-size:12px; color:var(--hint); margin-top:8px;">Код подборки: <strong>${escapeHtml(res.code)}</strong></div>
+              <div style="font-size:12px; color:var(--ink-muted); margin-top:8px;">Код подборки: <strong>${escapeHtml(res.code)}</strong></div>
             </div>
             <div style="display:grid; gap:8px;">
               <button class="btn btn-primary btn-full" onclick="openTgShare(window.__lastShareTgUrl)">✈️ Отправить другу в Telegram</button>
@@ -2229,8 +2638,8 @@ ${folderLines}
         } else {
           window.__lastShareJson = res.jsonPack;
           box.innerHTML = `
-            <p style="font-size:12px; color:var(--hint); margin:0 0 8px;">
-              В локальном режиме (без Supabase) отправь другу этот текст — он вставит его в «Импорт от ИИ»:
+            <p style="font-size:12px; color:var(--ink-muted); margin:0 0 8px;">
+              В локальном режиме отправь другу этот текст — он вставит его в «Скан словарика (ИИ)»:
             </p>
             <button class="btn btn-primary btn-full" onclick="copyText(window.__lastShareJson, 'Код папки скопирован!')">📋 Скопировать папку для друга</button>
           `;
@@ -2261,27 +2670,6 @@ ${folderLines}
       }
     }
 
-    function openCodeReceivePrompt() {
-      showModal(`
-        <div class="modal-header">
-          <h3 class="modal-title">🔗 Загрузить папку по коду</h3>
-          <button class="btn-icon" style="width:32px;height:32px;" onclick="closeModal()">✕</button>
-        </div>
-        <div class="field">
-          <label>Код подборки от друга</label>
-          <input id="receive-code-input" type="text" placeholder="Например: k8m2x9p4" />
-        </div>
-        <button class="btn btn-primary btn-full" onclick="submitReceiveCode()">Найти папку</button>
-      `);
-    }
-
-    async function submitReceiveCode() {
-      const code = document.getElementById("receive-code-input").value.trim();
-      if (!code) return;
-      closeModal();
-      await openSharedDeckByCode(code);
-    }
-
     function openReceiveShareModal(deck) {
       window.__pendingSharedDeck = deck;
       const words = Array.isArray(deck.cards_json) ? deck.cards_json : [];
@@ -2295,7 +2683,7 @@ ${folderLines}
         </p>
         <div class="code-box" style="max-height:170px; overflow-y:auto;">
           ${words.slice(0, 12).map(w => `<div><strong>${escapeHtml(w.word)}</strong> — ${escapeHtml(w.translation)}</div>`).join("")}
-          ${words.length > 12 ? `<div style="color:var(--hint); margin-top:4px;">…и ещё ${words.length - 12} слов</div>` : ""}
+          ${words.length > 12 ? `<div style="color:var(--ink-muted); margin-top:4px;">…и ещё ${words.length - 12} слов</div>` : ""}
         </div>
         <button class="btn btn-primary btn-full" onclick="acceptPendingSharedDeck()">Добавить в мой словарь</button>
       `);
