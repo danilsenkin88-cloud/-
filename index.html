@@ -1,0 +1,2327 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VocabFlow — Личный словарь</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #f4f6f9);
+      --bg-secondary: var(--tg-theme-secondary-bg-color, #ffffff);
+      --text: var(--tg-theme-text-color, #1a1d23);
+      --hint: var(--tg-theme-hint-color, #7a8394);
+      --accent: var(--tg-theme-button-color, #3b82f6);
+      --accent-text: var(--tg-theme-button-text-color, #ffffff);
+      --card-bg: var(--tg-theme-section-bg-color, #ffffff);
+      --border: rgba(128, 128, 128, 0.16);
+      --success: #16a34a;
+      --success-bg: rgba(22, 163, 74, 0.12);
+      --warn: #ea580c;
+      --warn-bg: rgba(234, 88, 12, 0.12);
+      --danger: #dc2626;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .app-container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px 16px 96px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: var(--accent-text);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--hint);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .sync-dot.cloud { background: var(--success); }
+    .sync-dot.local { background: var(--warn); }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 15px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--card-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .btn-warn {
+      background: var(--warn);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .btn-danger {
+      background: rgba(220, 38, 38, 0.1);
+      color: var(--danger);
+      border-color: transparent;
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    .btn-icon {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 12px;
+      background: var(--card-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    /* Search & Tag filter */
+    .search-box {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 11px 14px 11px 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--hint);
+      font-size: 15px;
+      pointer-events: none;
+    }
+
+    .tag-bar {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+
+    .tag-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tag-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      background: var(--card-bg);
+      color: var(--hint);
+      border: 1px solid var(--border);
+    }
+
+    .tag-pill.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
+    /* Quick Action Banner */
+    .quick-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .quick-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      color: var(--text);
+    }
+
+    .quick-card-icon {
+      font-size: 20px;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(59, 130, 246, 0.12);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .quick-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: block;
+    }
+
+    .quick-card-sub {
+      font-size: 11px;
+      color: var(--hint);
+      display: block;
+    }
+
+    /* Section Headers */
+    .section-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 10px 0 10px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--hint);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Folder Cards */
+    .folder-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .folder-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+
+    .folder-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .folder-info {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .folder-emoji {
+      font-size: 26px;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--bg);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .folder-name {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 2px;
+      word-break: break-word;
+    }
+
+    .folder-meta {
+      font-size: 12px;
+      color: var(--hint);
+    }
+
+    .folder-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tags-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .mini-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--accent);
+    }
+
+    .progress-track {
+      height: 6px;
+      width: 100%;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--success);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Word List inside Folder */
+    .word-item {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .word-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .word-en {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .status-badge.known {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .status-badge.learning {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .word-ru {
+      font-size: 14px;
+      color: var(--hint);
+      margin-top: 2px;
+    }
+
+    .word-assoc {
+      font-size: 12px;
+      margin-top: 6px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: rgba(234, 179, 8, 0.12);
+      color: var(--text);
+      display: inline-block;
+    }
+
+    .word-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Study Flashcard Mode */
+    .study-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .study-counter {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--hint);
+    }
+
+    .study-options {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .card-stage {
+      perspective: 1200px;
+      margin: 18px 0 20px;
+      min-height: 310px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .flashcard {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+    }
+
+    .flashcard.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      min-height: 310px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .card-face-back {
+      transform: rotateY(180deg);
+      border-color: rgba(59, 130, 246, 0.3);
+    }
+
+    .card-label {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--hint);
+    }
+
+    .card-tags-top {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .card-word {
+      font-size: clamp(24px, 6vw, 34px);
+      font-weight: 800;
+      line-height: 1.25;
+      margin: 12px 0;
+      word-break: break-word;
+    }
+
+    .card-tap-tip {
+      position: absolute;
+      bottom: 14px;
+      font-size: 12px;
+      color: var(--hint);
+      opacity: 0.75;
+    }
+
+    .hint-area {
+      margin-top: 12px;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hint-box {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(234, 179, 8, 0.14);
+      border: 1px solid rgba(234, 179, 8, 0.32);
+      font-size: 14px;
+      color: var(--text);
+      text-align: left;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .study-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .study-controls .btn {
+      padding: 15px 14px;
+      font-size: 15px;
+      border-radius: 14px;
+    }
+
+    .kbd-hint {
+      text-align: center;
+      font-size: 12px;
+      color: var(--hint);
+      margin-top: 14px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+      padding: 12px;
+      animation: fadeIn 0.15s ease;
+    }
+
+    @media (min-width: 600px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--card-bg);
+      color: var(--text);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .field {
+      margin-bottom: 13px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--hint);
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      border-color: var(--accent);
+    }
+
+    .field textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .emoji-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .emoji-opt {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 20px;
+      display: grid;
+      place-items: center;
+    }
+
+    .emoji-opt.selected {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.14);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14px;
+      margin: 10px 0 14px;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .code-box {
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      word-break: break-all;
+      margin: 10px 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--hint);
+      background: var(--card-bg);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .empty-state-icon {
+      font-size: 36px;
+      margin-bottom: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 200;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      animation: fadeIn 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .hidden { display: none !important; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-container"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+
+  <script>
+    // =========================================================================
+    // 1. НАСТРОЙКИ ПОДКЛЮЧЕНИЯ (Заполни после создания проекта в Supabase и бота)
+    // Пока поля пустые — приложение работает в локальном режиме прямо в браузере!
+    // =========================================================================
+    const CONFIG = {
+      SUPABASE_URL: "https://ckvyruyiqmoxlqqyjwos.supabase.co",        // Например: "https://abcdefg.supabase.co"
+      SUPABASE_ANON_KEY: "sb_publishable_ZvjuCm05K8tEiGk5zLqZqQ_GEeWKpqO",   // Твой public anon key из Supabase -> Project Settings -> API
+      BOT_USERNAME: "my_vocabflow_bot",        // Имя бота без @ (например: "my_vocab_study_bot")
+      MINI_APP_SHORT_NAME: ""  // Если создал Web App через /newapp (можно оставить пустым)
+    };
+
+    // =========================================================================
+    // 2. СТАРТОВЫЕ СЛОВА (добавляются автоматически при первом входе)
+    // =========================================================================
+    const STARTER_PACK = [
+      {
+        name: "Повседневное общение",
+        emoji: "💬",
+        tags: ["разговорный", "база"],
+        cards: [
+          {
+            word: "figure out",
+            translation: "разобраться, понять, выяснить",
+            association: "Как будто собираешь ФИГУРУ из пазла, пока не поймёшь картинку",
+            tags: ["фразовый"]
+          },
+          {
+            word: "eventually",
+            translation: "в конце концов, в итоге",
+            association: "Ложный друг! НЕ «возможно», а «в итоге после долгого пути» (event — финальное событие)",
+            tags: ["наречие"]
+          },
+          {
+            word: "awkward",
+            translation: "неловкий, неудобный",
+            association: "Звучит как «Ок, ворд…» — когда повис неловкий диалог",
+            tags: ["прилагательное"]
+          },
+          {
+            word: "relatable",
+            translation: "жизненный, близкий по ощущениям («жиза»)",
+            association: "От relate — соотноситься со мной",
+            tags: ["разговорный"]
+          },
+          {
+            word: "bring up",
+            translation: "поднять тему в разговоре",
+            association: "Буквально «вынести тему наверх» (up)",
+            tags: ["фразовый"]
+          }
+        ]
+      },
+      {
+        name: "Путешествия",
+        emoji: "✈️",
+        tags: ["поездки", "практика"],
+        cards: [
+          {
+            word: "itinerary",
+            translation: "маршрут поездки, план путешествия",
+            association: "Ай-ти-нерари — как чёткий маршрут в навигаторе",
+            tags: ["существительное"]
+          },
+          {
+            word: "layover",
+            translation: "пересадка с ожиданием в аэропорту",
+            association: "Lay over — буквально «отлёживаться» между рейсами",
+            tags: ["аэропорт"]
+          },
+          {
+            word: "book in advance",
+            translation: "забронировать заранее",
+            association: "Advance — «авансом», то есть заблаговременно",
+            tags: ["выражение"]
+          },
+          {
+            word: "boarding pass",
+            translation: "посадочный талон",
+            association: "Пропуск (pass) на борт (board)",
+            tags: ["аэропорт"]
+          }
+        ]
+      },
+      {
+        name: "Фразовые глаголы",
+        emoji: "⚡",
+        tags: ["глаголы", "B1-B2"],
+        cards: [
+          {
+            word: "run out of",
+            translation: "закончиться (о запасах, времени)",
+            association: "Все запасы «выбежали» наружу — ничего не осталось",
+            tags: ["фразовый"]
+          },
+          {
+            word: "put off",
+            translation: "откладывать на потом",
+            association: "Положить задачу (put) подальше в сторону (off)",
+            tags: ["фразовый"]
+          },
+          {
+            word: "come across",
+            translation: "случайно наткнуться, встретить",
+            association: "Шёл по дороге и «пересёкся» (across) с чем-то интересным",
+            tags: ["фразовый"]
+          },
+          {
+            word: "look forward to",
+            translation: "ждать с нетерпением",
+            association: "Смотришь вперёд (forward) на классное событие",
+            tags: ["фразовый"]
+          }
+        ]
+      }
+    ];
+
+    const EMOJI_CHOICES = ["📁", "💬", "✈️", "⚡", "📚", "💼", "🎬", "🧠", "🔥", "🌍", "🎯", "💻", "🛠️", "🎵"];
+
+    // =========================================================================
+    // 3. ИНИЦИАЛИЗАЦИЯ TELEGRAM И SUPABASE
+    // =========================================================================
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const isCloudEnabled = Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY && window.supabase);
+    const sb = isCloudEnabled ? window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY) : null;
+
+    function getUserIdentity() {
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        return {
+          id: String(tg.initDataUnsafe.user.id),
+          name: tg.initDataUnsafe.user.first_name || "Друг"
+        };
+      }
+      let localId = localStorage.getItem("vocabflow_local_uid");
+      if (!localId) {
+        localId = "local_" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem("vocabflow_local_uid", localId);
+      }
+      return { id: localId, name: "Пользователь" };
+    }
+
+    const currentUser = getUserIdentity();
+
+    function genId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+    }
+
+    function haptic(type = "light") {
+      try {
+        if (tg && tg.HapticFeedback) {
+          if (type === "success" || type === "warning" || type === "error") {
+            tg.HapticFeedback.notificationOccurred(type);
+          } else {
+            tg.HapticFeedback.impactOccurred(type);
+          }
+        }
+      } catch (_) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeJs(str) {
+      return String(str ?? "")
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'")
+        .replace(/"/g, "&quot;");
+    }
+
+    function parseTags(raw) {
+      if (Array.isArray(raw)) {
+        return [...new Set(raw.map(t => String(t).trim().replace(/^#+/, "").toLowerCase()).filter(Boolean))];
+      }
+      return [...new Set(
+        String(raw || "")
+          .split(/[,;\n]+/)
+          .map(t => t.trim().replace(/^#+/, "").toLowerCase())
+          .filter(Boolean)
+      )];
+    }
+
+    function showToast(msg) {
+      const root = document.getElementById("toast-root");
+      root.innerHTML = `<div class="toast">${escapeHtml(msg)}</div>`;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { root.innerHTML = ""; }, 2600);
+    }
+
+    // =========================================================================
+    // 4. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+    // =========================================================================
+    const state = {
+      view: "home", // 'home' | 'folder' | 'study'
+      loading: true,
+      folders: [],
+      cards: [],
+      search: "",
+      activeTag: "ALL",
+      activeFolderId: null,
+      folderFilter: "all", // 'all' | 'learning' | 'known'
+      folderTagFilter: "ALL",
+      study: {
+        queue: [],
+        index: 0,
+        flipped: false,
+        showHint: false,
+        reverse: false, // false: EN->RU, true: RU->EN
+        knownCount: 0,
+        repeatIds: [],
+        finished: false
+      }
+    };
+
+    // =========================================================================
+    // 5. СЛОЙ ХРАНЕНИЯ ДАННЫХ (SUPABASE + LOCALSTORAGE FALLBACK)
+    // =========================================================================
+    const LOCAL_KEY = "vocabflow_data_v1_" + currentUser.id;
+
+    function saveLocal() {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify({
+        folders: state.folders,
+        cards: state.cards
+      }));
+    }
+
+    async function loadData() {
+      state.loading = true;
+      render();
+
+      if (isCloudEnabled) {
+        try {
+          const { data: folders, error: fErr } = await sb
+            .from("folders")
+            .select("*")
+            .eq("owner_tg_id", currentUser.id)
+            .order("created_at", { ascending: true });
+
+          const { data: cards, error: cErr } = await sb
+            .from("cards")
+            .select("*")
+            .eq("owner_tg_id", currentUser.id)
+            .order("created_at", { ascending: true });
+
+          if (fErr || cErr) throw (fErr || cErr);
+
+          state.folders = folders || [];
+          state.cards = cards || [];
+
+          if (state.folders.length === 0) {
+            await seedStarterPack();
+          }
+        } catch (err) {
+          console.error("Supabase load error:", err);
+          showToast("Ошибка подключения к облаку, открыт локальный кэш");
+          loadFromLocalOrSeed();
+        }
+      } else {
+        loadFromLocalOrSeed();
+      }
+
+      state.loading = false;
+      render();
+      checkIncomingShare();
+    }
+
+    function loadFromLocalOrSeed() {
+      const raw = localStorage.getItem(LOCAL_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          state.folders = parsed.folders || [];
+          state.cards = parsed.cards || [];
+          return;
+        } catch (_) {}
+      }
+      seedStarterPackLocal();
+    }
+
+    function seedStarterPackLocal() {
+      state.folders = [];
+      state.cards = [];
+      for (const pack of STARTER_PACK) {
+        const fid = genId();
+        state.folders.push({
+          id: fid,
+          owner_tg_id: currentUser.id,
+          name: pack.name,
+          emoji: pack.emoji,
+          tags: pack.tags,
+          created_at: new Date().toISOString()
+        });
+        for (const c of pack.cards) {
+          state.cards.push({
+            id: genId(),
+            folder_id: fid,
+            owner_tg_id: currentUser.id,
+            word: c.word,
+            translation: c.translation,
+            association: c.association || "",
+            tags: c.tags || [],
+            known: false,
+            created_at: new Date().toISOString()
+          });
+        }
+      }
+      saveLocal();
+    }
+
+    async function seedStarterPack() {
+      for (const pack of STARTER_PACK) {
+        const folder = await dbCreateFolder({
+          name: pack.name,
+          emoji: pack.emoji,
+          tags: pack.tags
+        });
+        for (const c of pack.cards) {
+          await dbCreateCard({
+            folder_id: folder.id,
+            word: c.word,
+            translation: c.translation,
+            association: c.association || "",
+            tags: c.tags || []
+          });
+        }
+      }
+    }
+
+    async function dbCreateFolder({ name, emoji = "📁", tags = [] }) {
+      const item = {
+        id: genId(),
+        owner_tg_id: currentUser.id,
+        name: name.trim(),
+        emoji: emoji || "📁",
+        tags: parseTags(tags),
+        created_at: new Date().toISOString()
+      };
+
+      if (isCloudEnabled) {
+        const { data, error } = await sb.from("folders").insert(item).select().single();
+        if (error) throw error;
+        state.folders.push(data);
+        return data;
+      } else {
+        state.folders.push(item);
+        saveLocal();
+        return item;
+      }
+    }
+
+    async function dbUpdateFolder(id, patch) {
+      const cleanPatch = {
+        name: patch.name.trim(),
+        emoji: patch.emoji || "📁",
+        tags: parseTags(patch.tags)
+      };
+      if (isCloudEnabled) {
+        const { error } = await sb.from("folders").update(cleanPatch).eq("id", id);
+        if (error) throw error;
+      }
+      const idx = state.folders.findIndex(f => f.id === id);
+      if (idx !== -1) state.folders[idx] = { ...state.folders[idx], ...cleanPatch };
+      if (!isCloudEnabled) saveLocal();
+    }
+
+    async function dbDeleteFolder(id) {
+      if (isCloudEnabled) {
+        const { error } = await sb.from("folders").delete().eq("id", id);
+        if (error) throw error;
+      }
+      state.folders = state.folders.filter(f => f.id !== id);
+      state.cards = state.cards.filter(c => c.folder_id !== id);
+      if (!isCloudEnabled) saveLocal();
+    }
+
+    async function dbCreateCard({ folder_id, word, translation, association = "", tags = [] }) {
+      const item = {
+        id: genId(),
+        folder_id,
+        owner_tg_id: currentUser.id,
+        word: word.trim(),
+        translation: translation.trim(),
+        association: (association || "").trim(),
+        tags: parseTags(tags),
+        known: false,
+        created_at: new Date().toISOString()
+      };
+
+      if (isCloudEnabled) {
+        const { data, error } = await sb.from("cards").insert(item).select().single();
+        if (error) throw error;
+        state.cards.push(data);
+        return data;
+      } else {
+        state.cards.push(item);
+        saveLocal();
+        return item;
+      }
+    }
+
+    async function dbUpdateCard(id, patch) {
+      const clean = {};
+      if (patch.word !== undefined) clean.word = patch.word.trim();
+      if (patch.translation !== undefined) clean.translation = patch.translation.trim();
+      if (patch.association !== undefined) clean.association = patch.association.trim();
+      if (patch.tags !== undefined) clean.tags = parseTags(patch.tags);
+      if (patch.folder_id !== undefined) clean.folder_id = patch.folder_id;
+      if (patch.known !== undefined) clean.known = Boolean(patch.known);
+
+      const idx = state.cards.findIndex(c => c.id === id);
+      if (idx !== -1) state.cards[idx] = { ...state.cards[idx], ...clean };
+      if (isCloudEnabled) {
+        const { error } = await sb.from("cards").update(clean).eq("id", id);
+        if (error) throw error;
+      } else {
+        saveLocal();
+      }
+    }
+
+    async function dbDeleteCard(id) {
+      if (isCloudEnabled) {
+        const { error } = await sb.from("cards").delete().eq("id", id);
+        if (error) throw error;
+      }
+      state.cards = state.cards.filter(c => c.id !== id);
+      if (!isCloudEnabled) saveLocal();
+    }
+
+    // =========================================================================
+    // 6. ШЕРИНГ ПАПОК С ДРУЗЬЯМИ
+    // =========================================================================
+    async function createShareDeck(folderId, includeAssociations) {
+      const folder = state.folders.find(f => f.id === folderId);
+      if (!folder) return null;
+      const cards = state.cards.filter(c => c.folder_id === folderId).map(c => ({
+        word: c.word,
+        translation: c.translation,
+        association: includeAssociations ? (c.association || "") : "",
+        tags: c.tags || []
+      }));
+
+      const payload = {
+        author_name: currentUser.name,
+        folder_name: folder.name,
+        emoji: folder.emoji || "📁",
+        folder_tags: folder.tags || [],
+        cards_json: cards
+      };
+
+      if (isCloudEnabled) {
+        const code = Math.random().toString(36).slice(2, 10);
+        const { error } = await sb.from("shared_decks").insert({ code, ...payload });
+        if (error) throw error;
+
+        let link = "";
+        if (CONFIG.BOT_USERNAME) {
+          if (CONFIG.MINI_APP_SHORT_NAME) {
+            link = `https://t.me/${CONFIG.BOT_USERNAME}/${CONFIG.MINI_APP_SHORT_NAME}?startapp=share_${code}`;
+          } else {
+            link = `https://t.me/${CONFIG.BOT_USERNAME}?startapp=share_${code}`;
+          }
+        } else {
+          link = `${window.location.origin}${window.location.pathname}?startapp=share_${code}`;
+        }
+        return { mode: "cloud", code, link, payload };
+      } else {
+        // Локальный режим: компактный JSON-пакет для пересылки другу
+        const jsonPack = JSON.stringify({
+          folders: [{
+            name: folder.name,
+            emoji: folder.emoji || "📁",
+            tags: folder.tags || [],
+            words: cards
+          }]
+        }, null, 2);
+        return { mode: "local", jsonPack, payload };
+      }
+    }
+
+    async function checkIncomingShare() {
+      let startParam = "";
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+        startParam = tg.initDataUnsafe.start_param;
+      } else {
+        const params = new URLSearchParams(window.location.search);
+        startParam = params.get("startapp") || "";
+      }
+      if (!startParam.startsWith("share_")) return;
+      const code = startParam.replace("share_", "").trim();
+      if (!code || !isCloudEnabled) return;
+
+      await openSharedDeckByCode(code);
+    }
+
+    async function openSharedDeckByCode(code) {
+      if (!isCloudEnabled) {
+        showToast("Для кодов обмена нужно подключить Supabase");
+        return;
+      }
+      try {
+        const { data, error } = await sb
+          .from("shared_decks")
+          .select("*")
+          .eq("code", code.trim())
+          .single();
+
+        if (error || !data) {
+          showToast("Подборка с таким кодом не найдена");
+          return;
+        }
+        openReceiveShareModal(data);
+      } catch (err) {
+        console.error(err);
+        showToast("Не удалось загрузить подборку");
+      }
+    }
+
+    // =========================================================================
+    // 7. ВАРИАНТ А: ИМПОРТ ИЗ ЧАТА С ИИ (JSON)
+    // =========================================================================
+    function buildAIPrompt() {
+      const folderLines = state.folders.length
+        ? state.folders.map(f => `- "${f.name}" (теги: ${(f.tags || []).join(", ") || "нет"})`).join("\n")
+        : "- (пока нет папок — создай подходящие)";
+
+      return `Распознай английские слова и переводы с фото моего словарика.
+Разложи слова по моим существующим папкам, если они подходят по теме. Если подходящей папки нет — создай новую с подходящим эмодзи и 1–2 тегами.
+Добавь к каждому слову 1 короткий тег (например: "фразовый", "разговорный", "глагол", "выражение"). Поле "association" оставь пустым "".
+
+Мои текущие папки:
+${folderLines}
+
+Верни ТОЛЬКО валидный JSON строго в таком формате (без лишнего текста):
+{
+  "folders": [
+    {
+      "name": "Название папки",
+      "emoji": "📚",
+      "tags": ["тег1", "тег2"],
+      "words": [
+        {
+          "word": "example",
+          "translation": "пример",
+          "association": "",
+          "tags": ["существительное"]
+        }
+      ]
+    }
+  ]
+}`;
+    }
+
+    function parseImportJson(rawText) {
+      let cleaned = rawText.trim();
+      // Убираем возможную обёртку ```json ... ```
+      cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+      const parsed = JSON.parse(cleaned);
+      if (!parsed || !Array.isArray(parsed.folders)) {
+        throw new Error('JSON должен содержать массив "folders"');
+      }
+      return parsed.folders;
+    }
+
+    async function executeJsonImport(foldersPayload) {
+      let createdFolders = 0;
+      let addedWords = 0;
+      let skippedDuplicates = 0;
+
+      for (const fData of foldersPayload) {
+        if (!fData.name || !Array.isArray(fData.words)) continue;
+        const normalizedName = fData.name.trim().toLowerCase();
+
+        let targetFolder = state.folders.find(
+          f => f.name.trim().toLowerCase() === normalizedName
+        );
+
+        if (!targetFolder) {
+          targetFolder = await dbCreateFolder({
+            name: fData.name.trim(),
+            emoji: fData.emoji || "📁",
+            tags: fData.tags || []
+          });
+          createdFolders++;
+        } else if (Array.isArray(fData.tags) && fData.tags.length > 0) {
+          const mergedTags = [...new Set([...(targetFolder.tags || []), ...parseTags(fData.tags)])];
+          if (mergedTags.length !== (targetFolder.tags || []).length) {
+            await dbUpdateFolder(targetFolder.id, {
+              name: targetFolder.name,
+              emoji: targetFolder.emoji,
+              tags: mergedTags
+            });
+          }
+        }
+
+        const existingWords = new Set(
+          state.cards
+            .filter(c => c.folder_id === targetFolder.id)
+            .map(c => c.word.trim().toLowerCase())
+        );
+
+        for (const w of fData.words) {
+          if (!w.word || !w.translation) continue;
+          const key = w.word.trim().toLowerCase();
+          if (existingWords.has(key)) {
+            skippedDuplicates++;
+            continue;
+          }
+          await dbCreateCard({
+            folder_id: targetFolder.id,
+            word: w.word,
+            translation: w.translation,
+            association: w.association || "",
+            tags: w.tags || []
+          });
+          existingWords.add(key);
+          addedWords++;
+        }
+      }
+
+      return { createdFolders, addedWords, skippedDuplicates };
+    }
+
+    // =========================================================================
+    // 8. НАВИГАЦИЯ И КНОПКА НАЗАД В TELEGRAM
+    // =========================================================================
+    function syncTelegramBackButton() {
+      if (!tg || !tg.BackButton) return;
+      if (state.view === "home") {
+        tg.BackButton.hide();
+      } else {
+        tg.BackButton.show();
+      }
+    }
+
+    if (tg && tg.BackButton) {
+      tg.BackButton.onClick(() => {
+        if (state.view === "study") {
+          state.view = "folder";
+          render();
+        } else if (state.view === "folder") {
+          state.view = "home";
+          render();
+        }
+      });
+    }
+
+    function openFolder(folderId) {
+      state.activeFolderId = folderId;
+      state.folderFilter = "all";
+      state.folderTagFilter = "ALL";
+      state.view = "folder";
+      haptic("light");
+      render();
+    }
+
+    function startStudy(folderId, onlyLearning = false) {
+      let cards = state.cards.filter(c => c.folder_id === folderId);
+      if (onlyLearning) {
+        const learning = cards.filter(c => !c.known);
+        if (learning.length > 0) cards = learning;
+      }
+      if (cards.length === 0) {
+        showToast("В этой папке пока нет слов");
+        return;
+      }
+      state.activeFolderId = folderId;
+      state.study = {
+        queue: [...cards],
+        index: 0,
+        flipped: false,
+        showHint: false,
+        reverse: false,
+        knownCount: 0,
+        repeatIds: [],
+        finished: false
+      };
+      state.view = "study";
+      haptic("light");
+      render();
+    }
+
+    // =========================================================================
+    // 9. РЕНДЕР ЭКРАНОВ
+    // =========================================================================
+    function getAllTags() {
+      const set = new Set();
+      state.folders.forEach(f => (f.tags || []).forEach(t => set.add(t)));
+      state.cards.forEach(c => (c.tags || []).forEach(t => set.add(t)));
+      return [...set].sort();
+    }
+
+    function render() {
+      syncTelegramBackButton();
+      const root = document.getElementById("app");
+      if (state.loading) {
+        root.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⏳</div><div>Загружаем твой словарь…</div></div>`;
+        return;
+      }
+      if (state.view === "home") renderHome(root);
+      else if (state.view === "folder") renderFolder(root);
+      else if (state.view === "study") renderStudy(root);
+    }
+
+    function getFilteredFolders() {
+      const q = state.search.trim().toLowerCase();
+      return state.folders.filter(folder => {
+        const fCards = state.cards.filter(c => c.folder_id === folder.id);
+        const fTags = new Set([...(folder.tags || []), ...fCards.flatMap(c => c.tags || [])]);
+
+        if (state.activeTag !== "ALL" && !fTags.has(state.activeTag)) {
+          return false;
+        }
+        if (q) {
+          const matchFolder = folder.name.toLowerCase().includes(q) ||
+            (folder.tags || []).some(t => t.includes(q));
+          const matchCard = fCards.some(c =>
+            c.word.toLowerCase().includes(q) ||
+            c.translation.toLowerCase().includes(q) ||
+            (c.association || "").toLowerCase().includes(q)
+          );
+          return matchFolder || matchCard;
+        }
+        return true;
+      });
+    }
+
+    function buildFolderListHtml() {
+      const filteredFolders = getFilteredFolders();
+      return `
+        <div class="section-row">
+          <span class="section-title">Мои папки (${filteredFolders.length})</span>
+          ${isCloudEnabled ? `<button class="btn btn-sm" onclick="openCodeReceivePrompt()">🔗 Ввести код</button>` : ""}
+        </div>
+
+        ${filteredFolders.length === 0 ? `
+          <div class="empty-state">
+            <div class="empty-state-icon">🗂️</div>
+            <div>Ничего не найдено</div>
+            <div style="margin-top:12px;">
+              <button class="btn btn-primary btn-sm" onclick="state.search=''; state.activeTag='ALL'; render();">Сбросить фильтры</button>
+            </div>
+          </div>
+        ` : `
+          <div class="folder-list">
+            ${filteredFolders.map(folder => {
+              const fCards = state.cards.filter(c => c.folder_id === folder.id);
+              const known = fCards.filter(c => c.known).length;
+              const pct = fCards.length ? Math.round((known / fCards.length) * 100) : 0;
+              return `
+                <div class="folder-card" onclick="openFolder('${folder.id}')">
+                  <div class="folder-top">
+                    <div class="folder-info">
+                      <div class="folder-emoji">${escapeHtml(folder.emoji || "📁")}</div>
+                      <div>
+                        <h2 class="folder-name">${escapeHtml(folder.name)}</h2>
+                        <div class="folder-meta">${fCards.length} слов • выучено ${known}</div>
+                      </div>
+                    </div>
+                    <div class="folder-actions" onclick="event.stopPropagation()">
+                      <button class="btn btn-primary btn-sm" onclick="startStudy('${folder.id}', false)">Учить</button>
+                      <button class="btn-icon" style="width:32px;height:32px;font-size:14px;" title="Поделиться" onclick="openShareModal('${folder.id}')">↗️</button>
+                    </div>
+                  </div>
+                  ${(folder.tags && folder.tags.length) ? `
+                    <div class="tags-inline">
+                      ${folder.tags.map(t => `<span class="mini-tag">#${escapeHtml(t)}</span>`).join("")}
+                    </div>
+                  ` : ""}
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width:${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `}
+      `;
+    }
+
+    function onHomeSearchInput(val) {
+      state.search = val;
+      const container = document.getElementById("home-folders-container");
+      if (container) {
+        container.innerHTML = buildFolderListHtml();
+      }
+    }
+
+    function renderHome(root) {
+      const allTags = getAllTags();
+      const totalWords = state.cards.length;
+      const totalKnown = state.cards.filter(c => c.known).length;
+
+      root.innerHTML = `
+        <div class="topbar">
+          <div class="brand">
+            <div class="brand-logo">V</div>
+            <div>
+              <h1 class="brand-title">VocabFlow</h1>
+              <div class="brand-sub">
+                <span class="sync-dot ${isCloudEnabled ? "cloud" : "local"}"></span>
+                <span>${isCloudEnabled ? "Облако Telegram" : "Локальный режим"} • ${totalKnown}/${totalWords} слов</span>
+              </div>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn-icon" title="Добавить слово" onclick="openCardModal()">＋</button>
+          </div>
+        </div>
+
+        <div class="quick-bar">
+          <button class="quick-card" onclick="openImportModal()">
+            <span class="quick-card-icon">📸</span>
+            <span>
+              <span class="quick-card-title">Импорт от ИИ</span>
+              <span class="quick-card-sub">Из фото словарика</span>
+            </span>
+          </button>
+          <button class="quick-card" onclick="openFolderModal()">
+            <span class="quick-card-icon">📁</span>
+            <span>
+              <span class="quick-card-title">Новая папка</span>
+              <span class="quick-card-sub">Тема + теги</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            placeholder="Поиск по папкам, словам, переводам…"
+            value="${escapeHtml(state.search)}"
+            oninput="onHomeSearchInput(this.value)"
+          />
+        </div>
+
+        ${allTags.length ? `
+          <div class="tag-bar">
+            <button class="tag-pill ${state.activeTag === "ALL" ? "active" : ""}" onclick="state.activeTag='ALL'; render();">Все темы</button>
+            ${allTags.map(tag => `
+              <button class="tag-pill ${state.activeTag === tag ? "active" : ""}" onclick="state.activeTag='${escapeJs(tag)}'; render();">#${escapeHtml(tag)}</button>
+            `).join("")}
+          </div>
+        ` : ""}
+
+        <div id="home-folders-container">
+          ${buildFolderListHtml()}
+        </div>
+      `;
+    }
+
+    function renderFolder(root) {
+      const folder = state.folders.find(f => f.id === state.activeFolderId);
+      if (!folder) {
+        state.view = "home";
+        render();
+        return;
+      }
+
+      const allFolderCards = state.cards.filter(c => c.folder_id === folder.id);
+      const knownCount = allFolderCards.filter(c => c.known).length;
+      const learningCount = allFolderCards.length - knownCount;
+      const cardTags = [...new Set(allFolderCards.flatMap(c => c.tags || []))].sort();
+
+      const visibleCards = allFolderCards.filter(c => {
+        if (state.folderFilter === "learning" && c.known) return false;
+        if (state.folderFilter === "known" && !c.known) return false;
+        if (state.folderTagFilter !== "ALL" && !(c.tags || []).includes(state.folderTagFilter)) return false;
+        return true;
+      });
+
+      root.innerHTML = `
+        <div class="topbar">
+          <button class="btn btn-sm" onclick="state.view='home'; render();">← Папки</button>
+          <div class="topbar-actions">
+            <button class="btn btn-sm" onclick="openShareModal('${folder.id}')">↗️ Поделиться</button>
+            <button class="btn-icon" style="width:34px;height:34px;font-size:15px;" title="Изменить папку" onclick="openFolderModal('${folder.id}')">✏️</button>
+          </div>
+        </div>
+
+        <div class="folder-card" style="cursor:default; margin-bottom:14px;">
+          <div class="folder-info" style="margin-bottom:10px;">
+            <div class="folder-emoji">${escapeHtml(folder.emoji || "📁")}</div>
+            <div>
+              <h2 class="folder-name" style="font-size:19px;">${escapeHtml(folder.name)}</h2>
+              <div class="folder-meta">Всего: ${allFolderCards.length} • Выучено: ${knownCount} • Осталось: ${learningCount}</div>
+            </div>
+          </div>
+          ${(folder.tags && folder.tags.length) ? `
+            <div class="tags-inline">
+              ${folder.tags.map(t => `<span class="mini-tag">#${escapeHtml(t)}</span>`).join("")}
+            </div>
+          ` : ""}
+          <div style="display:grid; grid-template-columns: 1fr ${learningCount > 0 && knownCount > 0 ? "1fr" : ""}; gap:8px; margin-top:12px;">
+            <button class="btn btn-primary btn-full" onclick="startStudy('${folder.id}', false)" ${allFolderCards.length === 0 ? "disabled" : ""}>
+              🃏 Учить все (${allFolderCards.length})
+            </button>
+            ${learningCount > 0 && knownCount > 0 ? `
+              <button class="btn btn-warn btn-full" onclick="startStudy('${folder.id}', true)">
+                🔥 Только сложные (${learningCount})
+              </button>
+            ` : ""}
+          </div>
+        </div>
+
+        <div class="section-row">
+          <div style="display:flex; gap:6px;">
+            <button class="tag-pill ${state.folderFilter === "all" ? "active" : ""}" onclick="state.folderFilter='all'; render();">Все (${allFolderCards.length})</button>
+            <button class="tag-pill ${state.folderFilter === "learning" ? "active" : ""}" onclick="state.folderFilter='learning'; render();">Учу (${learningCount})</button>
+            <button class="tag-pill ${state.folderFilter === "known" ? "active" : ""}" onclick="state.folderFilter='known'; render();">Знаю (${knownCount})</button>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openCardModal(null, '${folder.id}')">＋ Слово</button>
+        </div>
+
+        ${cardTags.length ? `
+          <div class="tag-bar">
+            <button class="tag-pill ${state.folderTagFilter === "ALL" ? "active" : ""}" onclick="state.folderTagFilter='ALL'; render();">Все теги</button>
+            ${cardTags.map(tag => `
+              <button class="tag-pill ${state.folderTagFilter === tag ? "active" : ""}" onclick="state.folderTagFilter='${escapeJs(tag)}'; render();">#${escapeHtml(tag)}</button>
+            `).join("")}
+          </div>
+        ` : ""}
+
+        ${visibleCards.length === 0 ? `
+          <div class="empty-state">
+            <div class="empty-state-icon">📝</div>
+            <div>Здесь пока нет слов</div>
+            <div style="margin-top:12px;">
+              <button class="btn btn-primary btn-sm" onclick="openCardModal(null, '${folder.id}')">Добавить первое слово</button>
+            </div>
+          </div>
+        ` : visibleCards.map(card => `
+          <div class="word-item">
+            <div class="word-main">
+              <div class="word-en">
+                <span>${escapeHtml(card.word)}</span>
+                <span class="status-badge ${card.known ? "known" : "learning"}">${card.known ? "Знаю" : "Учу"}</span>
+              </div>
+              <div class="word-ru">${escapeHtml(card.translation)}</div>
+              ${card.association ? `<div class="word-assoc">💡 ${escapeHtml(card.association)}</div>` : ""}
+              ${(card.tags && card.tags.length) ? `
+                <div class="tags-inline" style="margin-top:7px; margin-bottom:0;">
+                  ${card.tags.map(t => `<span class="mini-tag">#${escapeHtml(t)}</span>`).join("")}
+                </div>
+              ` : ""}
+            </div>
+            <div class="word-btns">
+              <button class="btn-icon" style="width:34px;height:34px;font-size:14px;" title="Редактировать" onclick="openCardModal('${card.id}')">✏️</button>
+              <button class="btn-icon" style="width:34px;height:34px;font-size:14px;" title="Удалить" onclick="confirmDeleteCard('${card.id}')">🗑️</button>
+            </div>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    function renderStudy(root) {
+      const folder = state.folders.find(f => f.id === state.activeFolderId);
+      const s = state.study;
+
+      if (s.finished) {
+        const repeatCount = s.repeatIds.length;
+        root.innerHTML = `
+          <div class="topbar">
+            <button class="btn btn-sm" onclick="state.view='folder'; render();">← К папке</button>
+            <span class="study-counter">${escapeHtml(folder ? folder.name : "")}</span>
+          </div>
+          <div class="folder-card" style="text-align:center; padding:32px 20px; cursor:default;">
+            <div style="font-size:46px; margin-bottom:10px;">${repeatCount === 0 ? "🎉" : "💪"}</div>
+            <h2 style="margin:0 0 8px;">Раунд завершён!</h2>
+            <p style="color:var(--hint); margin:0 0 22px;">
+              Знаю: <strong>${s.knownCount}</strong> • На повторение: <strong>${repeatCount}</strong>
+            </p>
+            <div style="display:grid; gap:10px;">
+              ${repeatCount > 0 ? `
+                <button class="btn btn-warn btn-full" onclick="restartStudyRepeat()">🔥 Повторить сложные (${repeatCount})</button>
+              ` : ""}
+              <button class="btn btn-primary btn-full" onclick="startStudy('${state.activeFolderId}', false)">🔄 Пройти папку заново</button>
+              <button class="btn btn-full" onclick="state.view='folder'; render();">Вернуться к списку слов</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const card = s.queue[s.index];
+      const liveCard = state.cards.find(c => c.id === card.id) || card;
+      const pct = Math.round(((s.index) / s.queue.length) * 100);
+      const frontText = s.reverse ? liveCard.translation : liveCard.word;
+      const backText = s.reverse ? liveCard.word : liveCard.translation;
+      const frontLabel = s.reverse ? "Перевод (RU)" : "Слово (EN)";
+      const backLabel = s.reverse ? "Слово (EN)" : "Перевод (RU)";
+
+      root.innerHTML = `
+        <div class="study-header">
+          <button class="btn btn-sm" onclick="state.view='folder'; render();">← Выход</button>
+          <span class="study-counter">${s.index + 1} / ${s.queue.length}</span>
+          <div class="study-options">
+            <button class="btn btn-sm" title="Поменять направление" onclick="toggleStudyReverse()">${s.reverse ? "RU→EN" : "EN→RU"}</button>
+            <button class="btn btn-sm" title="Перемешать" onclick="shuffleStudyQueue()">🔀</button>
+          </div>
+        </div>
+
+        <div class="progress-track" style="margin-bottom:8px;">
+          <div class="progress-fill" style="width:${pct}%"></div>
+        </div>
+
+        <div class="card-stage" onclick="flipStudyCard()">
+          <div class="flashcard ${s.flipped ? "flipped" : ""}">
+            <!-- Лицевая сторона -->
+            <div class="card-face">
+              <span class="card-label">${frontLabel}</span>
+              <div class="card-tags-top">
+                ${(liveCard.tags || []).slice(0, 2).map(t => `<span class="mini-tag">#${escapeHtml(t)}</span>`).join("")}
+              </div>
+
+              <div class="card-word">${escapeHtml(frontText)}</div>
+
+              <div class="hint-area" onclick="event.stopPropagation()">
+                ${liveCard.association ? `
+                  <button class="btn btn-sm" onclick="toggleStudyHint()">
+                    ${s.showHint ? "🙈 Скрыть подсказку" : "💡 Показать подсказку"}
+                  </button>
+                  ${s.showHint ? `<div class="hint-box">💡 ${escapeHtml(liveCard.association)}</div>` : ""}
+                ` : `
+                  <button class="btn btn-sm" style="opacity:0.75;" onclick="openQuickAssocModal('${liveCard.id}')">
+                    ＋ Добавить ассоциацию
+                  </button>
+                `}
+              </div>
+
+              <span class="card-tap-tip">Нажми на карточку, чтобы перевернуть</span>
+            </div>
+
+            <!-- Обратная сторона -->
+            <div class="card-face card-face-back">
+              <span class="card-label">${backLabel}</span>
+              <div class="card-word">${escapeHtml(backText)}</div>
+
+              <div class="hint-area" onclick="event.stopPropagation()">
+                ${liveCard.association ? `
+                  <div class="hint-box">💡 ${escapeHtml(liveCard.association)}</div>
+                ` : ""}
+                <button class="btn btn-sm" onclick="openQuickAssocModal('${liveCard.id}')">
+                  ${liveCard.association ? "✏️ Изменить ассоциацию" : "＋ Добавить ассоциацию"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="study-controls">
+          <button class="btn btn-warn" onclick="answerStudyCard(false)">😕 Ещё учу</button>
+          <button class="btn btn-success" onclick="answerStudyCard(true)">✅ Знаю</button>
+        </div>
+
+        <div class="kbd-hint">На ПК: Пробел — переворот • H — подсказка • ← / → — ответ</div>
+      `;
+    }
+
+    function flipStudyCard() {
+      state.study.flipped = !state.study.flipped;
+      haptic("light");
+      render();
+    }
+
+    function toggleStudyHint() {
+      state.study.showHint = !state.study.showHint;
+      haptic("light");
+      render();
+    }
+
+    function toggleStudyReverse() {
+      state.study.reverse = !state.study.reverse;
+      state.study.flipped = false;
+      state.study.showHint = false;
+      render();
+    }
+
+    function shuffleStudyQueue() {
+      const s = state.study;
+      const remaining = s.queue.slice(s.index);
+      for (let i = remaining.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
+      }
+      s.queue = [...s.queue.slice(0, s.index), ...remaining];
+      s.flipped = false;
+      s.showHint = false;
+      showToast("Карточки перемешаны");
+      render();
+    }
+
+    async function answerStudyCard(isKnown) {
+      const s = state.study;
+      const card = s.queue[s.index];
+      haptic(isKnown ? "success" : "warning");
+
+      if (isKnown) {
+        s.knownCount++;
+      } else {
+        s.repeatIds.push(card.id);
+      }
+
+      // Обновляем статус в фоне
+      dbUpdateCard(card.id, { known: isKnown }).catch(console.error);
+
+      // Переходим к следующей карточке
+      s.flipped = false;
+      s.showHint = false;
+      if (s.index + 1 >= s.queue.length) {
+        s.finished = true;
+      } else {
+        s.index++;
+      }
+      render();
+    }
+
+    function restartStudyRepeat() {
+      const ids = new Set(state.study.repeatIds);
+      const repeatCards = state.cards.filter(c => ids.has(c.id));
+      state.study = {
+        queue: repeatCards,
+        index: 0,
+        flipped: false,
+        showHint: false,
+        reverse: state.study.reverse,
+        knownCount: 0,
+        repeatIds: [],
+        finished: false
+      };
+      render();
+    }
+
+    // Клавиатурные сокращения для ПК
+    document.addEventListener("keydown", (e) => {
+      if (document.getElementById("modal-root").innerHTML !== "") return;
+      if (state.view !== "study" || state.study.finished) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        flipStudyCard();
+      } else if (e.key === "h" || e.key === "H" || e.key === "р" || e.key === "Р") {
+        e.preventDefault();
+        toggleStudyHint();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        answerStudyCard(false);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        answerStudyCard(true);
+      }
+    });
+
+    // =========================================================================
+    // 10. МОДАЛЬНЫЕ ОКНА
+    // =========================================================================
+    function closeModal() {
+      document.getElementById("modal-root").innerHTML = "";
+    }
+
+    function showModal(html) {
+      document.getElementById("modal-root").innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+          <div class="modal">${html}</div>
+        </div>
+      `;
+    }
+
+    // --- Создание / редактирование папки ---
+    function openFolderModal(folderId = null) {
+      const existing = folderId ? state.folders.find(f => f.id === folderId) : null;
+      const selectedEmoji = existing ? (existing.emoji || "📁") : "📁";
+
+      showModal(`
+        <div class="modal-header">
+          <h3 class="modal-title">${existing ? "Редактировать папку" : "Новая папка"}</h3>
+          <button class="btn-icon" style="width:32px;height:32px;" onclick="closeModal()">✕</button>
+        </div>
+        <div class="field">
+          <label>Название тематики</label>
+          <input id="f-name" type="text" placeholder="Например: IT и технологии" value="${escapeHtml(existing ? existing.name : "")}" />
+        </div>
+        <div class="field">
+          <label>Иконка</label>
+          <input id="f-emoji" type="hidden" value="${escapeHtml(selectedEmoji)}" />
+          <div class="emoji-grid" id="emoji-grid">
+            ${EMOJI_CHOICES.map(em => `
+              <button type="button" class="emoji-opt ${em === selectedEmoji ? "selected" : ""}" onclick="selectFolderEmoji('${em}', this)">${em}</button>
+            `).join("")}
+          </div>
+        </div>
+        <div class="field">
+          <label>Теги (через запятую)</label>
+          <input id="f-tags" type="text" placeholder="работа, разговорный, B2" value="${escapeHtml(existing ? (existing.tags || []).join(", ") : "")}" />
+        </div>
+        <div style="display:flex; gap:8px; margin-top:16px;">
+          <button class="btn btn-primary btn-full" onclick="submitFolderModal('${folderId || ""}')">Сохранить</button>
+          ${existing ? `<button class="btn btn-danger" onclick="confirmDeleteFolder('${existing.id}')">Удалить</button>` : ""}
+        </div>
+      `);
+      setTimeout(() => document.getElementById("f-name")?.focus(), 60);
+    }
+
+    function selectFolderEmoji(em, el) {
+      document.getElementById("f-emoji").value = em;
+      document.querySelectorAll("#emoji-grid .emoji-opt").forEach(b => b.classList.remove("selected"));
+      el.classList.add("selected");
+    }
+
+    async function submitFolderModal(folderId) {
+      const name = document.getElementById("f-name").value.trim();
+      const emoji = document.getElementById("f-emoji").value;
+      const tags = document.getElementById("f-tags").value;
+      if (!name) {
+        showToast("Введи название папки");
+        return;
+      }
+      try {
+        if (folderId) {
+          await dbUpdateFolder(folderId, { name, emoji, tags });
+          showToast("Папка обновлена");
+        } else {
+          await dbCreateFolder({ name, emoji, tags });
+          showToast("Папка создана");
+        }
+        closeModal();
+        render();
+      } catch (err) {
+        console.error(err);
+        showToast("Ошибка при сохранении");
+      }
+    }
+
+    async function confirmDeleteFolder(folderId) {
+      if (!confirm("Удалить папку и все слова внутри неё?")) return;
+      await dbDeleteFolder(folderId);
+      closeModal();
+      state.view = "home";
+      showToast("Папка удалена");
+      render();
+    }
+
+    // --- Создание / редактирование слова ---
+    function openCardModal(cardId = null, defaultFolderId = null) {
+      if (state.folders.length === 0) {
+        showToast("Сначала создай хотя бы одну папку");
+        openFolderModal();
+        return;
+      }
+      const existing = cardId ? state.cards.find(c => c.id === cardId) : null;
+      const fid = existing ? existing.folder_id : (defaultFolderId || state.activeFolderId || state.folders[0].id);
+
+      showModal(`
+        <div class="modal-header">
+          <h3 class="modal-title">${existing ? "Редактировать слово" : "Новое слово"}</h3>
+          <button class="btn-icon" style="width:32px;height:32px;" onclick="closeModal()">✕</button>
+        </div>
+        <div class="field">
+          <label>Папка</label>
+          <select id="c-folder">
+            ${state.folders.map(f => `
+              <option value="${f.id}" ${f.id === fid ? "selected" : ""}>${escapeHtml(f.emoji || "📁")} ${escapeHtml(f.name)}</option>
+            `).join("")}
+          </select>
+        </div>
+        <div class="field">
+          <label>Английское слово или фраза</label>
+          <input id="c-word" type="text" placeholder="Например: give up" value="${escapeHtml(existing ? existing.word : "")}" />
+        </div>
+        <div class="field">
+          <label>Перевод</label>
+          <input id="c-trans" type="text" placeholder="Например: сдаваться, бросать" value="${escapeHtml(existing ? existing.translation : "")}" />
+        </div>
+        <div class="field">
+          <label>Ассоциация-подсказка (необязательно)</label>
+          <textarea id="c-assoc" placeholder="Напиши свою личную ассоциацию, чтобы быстрее вспомнить слово…">${escapeHtml(existing ? existing.association : "")}</textarea>
+        </div>
+        <div class="field">
+          <label>Теги слова (через запятую)</label>
+          <input id="c-tags" type="text" placeholder="фразовый, глагол" value="${escapeHtml(existing ? (existing.tags || []).join(", ") : "")}" />
+        </div>
+        <button class="btn btn-primary btn-full" onclick="submitCardModal('${cardId || ""}')">Сохранить</button>
+      `);
+      setTimeout(() => document.getElementById("c-word")?.focus(), 60);
+    }
+
+    async function submitCardModal(cardId) {
+      const folder_id = document.getElementById("c-folder").value;
+      const word = document.getElementById("c-word").value.trim();
+      const translation = document.getElementById("c-trans").value.trim();
+      const association = document.getElementById("c-assoc").value.trim();
+      const tags = document.getElementById("c-tags").value;
+
+      if (!word || !translation) {
+        showToast("Заполни слово и перевод");
+        return;
+      }
+      try {
+        if (cardId) {
+          await dbUpdateCard(cardId, { folder_id, word, translation, association, tags });
+          showToast("Слово обновлено");
+        } else {
+          await dbCreateCard({ folder_id, word, translation, association, tags });
+          showToast("Слово добавлено");
+        }
+        closeModal();
+        render();
+      } catch (err) {
+        console.error(err);
+        showToast("Ошибка при сохранении");
+      }
+    }
+
+    async function confirmDeleteCard(cardId) {
+      if (!confirm("Удалить это слово?")) return;
+      await dbDeleteCard(cardId);
+      showToast("Слово удалено");
+      render();
+    }
+
+    // --- Быстрое редактирование ассоциации прямо на карточке ---
+    function openQuickAssocModal(cardId) {
+      const card = state.cards.find(c => c.id === cardId);
+      if (!card) return;
+      showModal(`
+        <div class="modal-header">
+          <h3 class="modal-title">💡 Ассоциация для «${escapeHtml(card.word)}»</h3>
+          <button class="btn-icon" style="width:32px;height:32px;" onclick="closeModal()">✕</button>
+        </div>
+        <div class="field">
+          <label>Твоя подсказка (появится по кнопке «Показать подсказку»)</label>
+          <textarea id="qa-text" placeholder="Придумай яркий образ или созвучие…">${escapeHtml(card.association || "")}</textarea>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="saveQuickAssoc('${card.id}')">Сохранить ассоциацию</button>
+      `);
+      setTimeout(() => document.getElementById("qa-text")?.focus(), 60);
+    }
+
+    async function saveQuickAssoc(cardId) {
+      const text = document.getElementById("qa-text").value.trim();
+      await dbUpdateCard(cardId, { association: text });
+      closeModal();
+      showToast("Ассоциация сохранена");
+      render();
+    }
+
+    // --- Вариант А: Импорт JSON от ИИ ---
+    function openImportModal() {
+      showModal(`
+        <div class="modal-header">
+          <h3 class="modal-title">📸 Импорт слов из чата</h3>
+          <button class="btn-icon" style="width:32px;height:32px;" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:13px; color:var(--hint); margin-top:0;">
+          <strong>Шаг 1.</strong> Скопируй промпт со списком твоих папок и отправь его вместе с фото словарика в чат с ИИ.
+        </p>
+        <button class="btn btn-full" style="margin-bottom:14px;" onclick="copyAIPrompt()">📋 Скопировать промпт и мои темы</button>
+
+        <div class="field">
+          <label>Шаг 2. Вставь JSON, который вернул ИИ (или которым поделился друг)</label>
+          <textarea id="import-json" style="min-height:140px; font-family:monospace; font-size:12px;" placeholder='{"folders": [{"name": "Travel", "emoji": "✈️", "tags": ["поездки"], "words": [{"word": "trip", "translation": "поездка", "tags": []}]}]}'></textarea>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="runImportFromModal()">Импортировать слова</button>
+      `);
+    }
+
+    async function copyAIPrompt() {
+      const prompt = buildAIPrompt();
+      try {
+        await navigator.clipboard.writeText(prompt);
+        showToast("Промпт с темами скопирован!");
+      } catch (_) {
+        window.prompt("Скопируй текст ниже:", prompt);
+      }
+    }
+
+    async function runImportFromModal() {
+      const raw = document.getElementById("import-json").value;
+      if (!raw.trim()) {
+        showToast("Сначала вставь JSON");
+        return;
+      }
+      try {
+        const foldersPayload = parseImportJson(raw);
+        const res = await executeJsonImport(foldersPayload);
+        closeModal();
+        showToast(`Добавлено слов: ${res.addedWords}, новых папок: ${res.createdFolders}`);
+        render();
+      } catch (err) {
+        console.error(err);
+        showToast("Неверный формат JSON: " + err.message);
+      }
+    }
+
+    // --- Шеринг папки ---
+    function openShareModal(folderId) {
+      const folder = state.folders.find(f => f.id === folderId);
+      if (!folder) return;
+      const count = state.cards.filter(c => c.folder_id === folderId).length;
+      if (count === 0) {
+        showToast("Нельзя поделиться пустой папкой");
+        return;
+      }
+
+      showModal(`
+        <div class="modal-header">
+          <h3 class="modal-title">↗️ Поделиться папкой</h3>
+          <button class="btn-icon" style="width:32px;height:32px;" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:14px; margin-top:0;">
+          Папка <strong>${escapeHtml(folder.emoji)} ${escapeHtml(folder.name)}</strong> (${count} слов).
+          Друг получит отдельную копию в свой словарь — его прогресс не повлияет на твой.
+        </p>
+        <label class="checkbox-row">
+          <input id="share-with-assoc" type="checkbox" />
+          <span>Включить мои личные ассоциации-подсказки</span>
+        </label>
+        <button class="btn btn-primary btn-full" id="share-gen-btn" onclick="generateShareUI('${folder.id}')">Создать ссылку для друга</button>
+        <div id="share-result-box" style="margin-top:14px;"></div>
+      `);
+    }
+
+    async function generateShareUI(folderId) {
+      const btn = document.getElementById("share-gen-btn");
+      const box = document.getElementById("share-result-box");
+      const withAssoc = document.getElementById("share-with-assoc").checked;
+      btn.disabled = true;
+      btn.textContent = "Создаём…";
+
+      try {
+        const res = await createShareDeck(folderId, withAssoc);
+        if (res.mode === "cloud") {
+          window.__lastShareLink = res.link;
+          window.__lastShareTgUrl = `https://t.me/share/url?url=${encodeURIComponent(res.link)}&text=${encodeURIComponent("Держи мою папку со словами в VocabFlow: " + res.payload.folder_name)}`;
+          box.innerHTML = `
+            <div class="code-box">
+              <div style="font-size:12px; color:var(--hint); margin-bottom:4px;">Ссылка для Telegram:</div>
+              <div>${escapeHtml(res.link)}</div>
+              <div style="font-size:12px; color:var(--hint); margin-top:8px;">Код подборки: <strong>${escapeHtml(res.code)}</strong></div>
+            </div>
+            <div style="display:grid; gap:8px;">
+              <button class="btn btn-primary btn-full" onclick="openTgShare(window.__lastShareTgUrl)">✈️ Отправить другу в Telegram</button>
+              <button class="btn btn-full" onclick="copyText(window.__lastShareLink, 'Ссылка скопирована!')">📋 Скопировать ссылку</button>
+            </div>
+          `;
+        } else {
+          window.__lastShareJson = res.jsonPack;
+          box.innerHTML = `
+            <p style="font-size:12px; color:var(--hint); margin:0 0 8px;">
+              В локальном режиме (без Supabase) отправь другу этот текст — он вставит его в «Импорт от ИИ»:
+            </p>
+            <button class="btn btn-primary btn-full" onclick="copyText(window.__lastShareJson, 'Код папки скопирован!')">📋 Скопировать папку для друга</button>
+          `;
+        }
+        btn.textContent = "Готово!";
+      } catch (err) {
+        console.error(err);
+        showToast("Не удалось создать ссылку");
+        btn.disabled = false;
+        btn.textContent = "Создать ссылку для друга";
+      }
+    }
+
+    function openTgShare(url) {
+      if (tg && tg.openTelegramLink) {
+        tg.openTelegramLink(url);
+      } else {
+        window.open(url, "_blank");
+      }
+    }
+
+    async function copyText(text, successMsg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+      } catch (_) {
+        window.prompt("Скопируй:", text);
+      }
+    }
+
+    function openCodeReceivePrompt() {
+      showModal(`
+        <div class="modal-header">
+          <h3 class="modal-title">🔗 Загрузить папку по коду</h3>
+          <button class="btn-icon" style="width:32px;height:32px;" onclick="closeModal()">✕</button>
+        </div>
+        <div class="field">
+          <label>Код подборки от друга</label>
+          <input id="receive-code-input" type="text" placeholder="Например: k8m2x9p4" />
+        </div>
+        <button class="btn btn-primary btn-full" onclick="submitReceiveCode()">Найти папку</button>
+      `);
+    }
+
+    async function submitReceiveCode() {
+      const code = document.getElementById("receive-code-input").value.trim();
+      if (!code) return;
+      closeModal();
+      await openSharedDeckByCode(code);
+    }
+
+    function openReceiveShareModal(deck) {
+      window.__pendingSharedDeck = deck;
+      const words = Array.isArray(deck.cards_json) ? deck.cards_json : [];
+      showModal(`
+        <div class="modal-header">
+          <h3 class="modal-title">🎁 Папка от ${escapeHtml(deck.author_name || "друга")}</h3>
+          <button class="btn-icon" style="width:32px;height:32px;" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:15px; margin:0 0 8px;">
+          <strong>${escapeHtml(deck.emoji || "📁")} ${escapeHtml(deck.folder_name)}</strong> (${words.length} слов)
+        </p>
+        <div class="code-box" style="max-height:170px; overflow-y:auto;">
+          ${words.slice(0, 12).map(w => `<div><strong>${escapeHtml(w.word)}</strong> — ${escapeHtml(w.translation)}</div>`).join("")}
+          ${words.length > 12 ? `<div style="color:var(--hint); margin-top:4px;">…и ещё ${words.length - 12} слов</div>` : ""}
+        </div>
+        <button class="btn btn-primary btn-full" onclick="acceptPendingSharedDeck()">Добавить в мой словарь</button>
+      `);
+    }
+
+    async function acceptPendingSharedDeck() {
+      const deck = window.__pendingSharedDeck;
+      if (!deck) return;
+      try {
+        const res = await executeJsonImport([{
+          name: deck.folder_name,
+          emoji: deck.emoji || "📁",
+          tags: deck.folder_tags || [],
+          words: deck.cards_json || []
+        }]);
+        closeModal();
+        showToast(`Папка добавлена! Слов: ${res.addedWords}`);
+        render();
+      } catch (err) {
+        console.error(err);
+        showToast("Ошибка при добавлении папки");
+      }
+    }
+
+    // Старт приложения
+    loadData();
+  </script>
+</body>
+</html>
